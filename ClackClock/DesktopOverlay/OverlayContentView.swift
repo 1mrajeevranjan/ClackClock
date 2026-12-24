@@ -209,7 +209,7 @@ struct OverlayContentView: View {
 
     private var accessibilityText: String {
         let time = Self.spokenTime(tick.date, showDate: settings.showDateOnOverlay)
-        let missed = missedBell == .none ? [] : ["Missed reminder — click the widget to see it"]
+        let missed = missedBell == .none ? [] : ["Missed reminder — click the \(settings.fillScreen ? "menu bar clock" : "widget") to see it"]
         return (missed + [time] + reminders.map { $0.summary(relativeTo: tick.date) }).joined(separator: ". ")
     }
 }

@@ -270,7 +270,7 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
 
         Scroll a timer column, or click it and use ↑ / ↓, to adjust the duration. Space pauses or resumes an active timer or stopwatch; ⌘R resets it. Use ⌘1–⌘3 to switch tools.
 
-        Drag a desktop widget to move it. Right-click a widget to open Settings or hide it.
+        Drag a desktop widget to move it. Right-click a widget to open Settings or hide it. With Fill screen on, clicks go straight to your desktop.
         """)
     }
 

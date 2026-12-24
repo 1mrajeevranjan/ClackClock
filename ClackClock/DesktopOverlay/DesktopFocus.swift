@@ -92,13 +92,16 @@ enum DesktopFocus {
         let visibleFrames = NSScreen.screens.map { screen in
             CGRect(x: screen.visibleFrame.minX, y: primaryHeight - screen.visibleFrame.maxY, width: screen.visibleFrame.width, height: screen.visibleFrame.height)
         }
-        return clickTarget(at: point, windows: windowInfos(options: [.optionOnScreenOnly]), visibleFrames: visibleFrames)
+        // Only clicks sent to other apps get here, so one of our windows under
+        // the pointer is the fill-screen clock, and the click went through it.
+        return clickTarget(at: point, windows: windowInfos(options: [.optionOnScreenOnly], includingOwn: false), visibleFrames: visibleFrames)
     }
 
-    private static func windowInfos(options: CGWindowListOption) -> [WindowInfo] {
+    private static func windowInfos(options: CGWindowListOption, includingOwn: Bool = true) -> [WindowInfo] {
         let raw = CGWindowListCopyWindowInfo(options, kCGNullWindowID) as? [[String: Any]] ?? []
         return raw.compactMap { info -> WindowInfo? in
-            guard let layer = info[kCGWindowLayer as String] as? Int,
+            guard includingOwn || info[kCGWindowOwnerPID as String] as? pid_t != getpid(),
+                  let layer = info[kCGWindowLayer as String] as? Int,
                   let boundsDict = info[kCGWindowBounds as String] as? NSDictionary,
                   let bounds = CGRect(dictionaryRepresentation: boundsDict) else { return nil }
             return WindowInfo(layer: layer, bounds: bounds, alpha: info[kCGWindowAlpha as String] as? Double ?? 1)

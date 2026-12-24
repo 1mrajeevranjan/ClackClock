@@ -301,3 +301,48 @@ final class WidgetLayoutTests: XCTestCase {
         XCTAssertEqual(WidgetBounce.animation(size: CGSize(width: 100, height: 100)).repeatCount, .infinity)
     }
 }
+
+/// ClackClock must leave macOS's own behaviour alone: the desktop stays
+/// clickable under the clock, and opening ClackClock's UI never costs the app
+/// the user was in its focus.
+@MainActor
+final class SystemInteractionTests: XCTestCase {
+    private func wait(upTo seconds: TimeInterval = 3, until condition: () -> Bool) -> Bool {
+        let deadline = Date().addingTimeInterval(seconds)
+        while !condition(), Date() < deadline { RunLoop.main.run(until: Date().addingTimeInterval(0.05)) }
+        return condition()
+    }
+
+    /// The live handover needs a real app switch, which macOS doesn't grant a
+    /// test host; this covers the decision of when to make it.
+    func testFocusGoesBackOnlyWhenNothingOfOursIsOpen() {
+        let widget = OverlayWindow()
+        let settings = NSWindow(contentRect: NSRect(x: -10_000, y: -10_000, width: 200, height: 100),
+                                styleMask: [.titled, .closable], backing: .buffered, defer: false)
+        settings.isReleasedWhenClosed = false
+        widget.orderFrontRegardless()
+        settings.orderFrontRegardless()
+        defer { widget.orderOut(nil); settings.orderOut(nil) }
+
+        XCTAssertFalse(FocusReturn.shouldReturnFocus(isFrontmost: true, windows: [widget, settings]), "Settings is still open")
+        settings.orderOut(nil)
+        XCTAssertTrue(FocusReturn.shouldReturnFocus(isFrontmost: true, windows: [widget, settings]), "a widget isn't an open window")
+        XCTAssertFalse(FocusReturn.shouldReturnFocus(isFrontmost: false, windows: [widget]), "never take focus from another app")
+    }
+
+    func testFillScreenLetsEveryClickReachTheDesktop() throws {
+        let settings = AppSettings(defaults: isolatedDefaults())
+        let store = ReminderStore(defaults: isolatedDefaults())
+        let before = Set(NSApp.windows.map(ObjectIdentifier.init))
+        let controller = OverlayWindowController(timeProvider: TimeProvider(), settings: settings, reminderStore: store,
+                                                 notifications: ReminderNotifications(store: store, settings: settings), openSettings: {})
+        let window = try XCTUnwrap(NSApp.windows.first { $0 is OverlayWindow && !before.contains(ObjectIdentifier($0)) })
+        XCTAssertFalse(window.ignoresMouseEvents, "the widget itself takes drags and clicks")
+
+        settings.fillScreen = true
+        XCTAssertTrue(wait { window.ignoresMouseEvents }, "desktop icons and right-clicks are blocked under the clock")
+        settings.fillScreen = false
+        XCTAssertTrue(wait { !window.ignoresMouseEvents }, "the widget must be draggable again")
+        withExtendedLifetime(controller) { settings.showDesktopOverlay = false }
+    }
+}
