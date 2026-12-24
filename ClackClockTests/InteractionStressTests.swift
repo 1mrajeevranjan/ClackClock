@@ -185,7 +185,7 @@ final class InteractionStressTests: XCTestCase {
         let commands = menu.items.filter { !$0.isSeparatorItem }
         // Titles lead with their SF Symbol as a text attachment (see `iconTitle`).
         let titles = commands.map { $0.title.replacingOccurrences(of: "\u{FFFC}", with: "").trimmingCharacters(in: .whitespaces) }
-        XCTAssertEqual(titles, ["About", "Support & Feedback", "Tips", "FAQ", "Website",
+        XCTAssertEqual(titles, ["About ClackClock", "Support & Feedback", "Tips", "FAQ", "Website",
                                                "Rate App", "Share App", "More Apps by Me"])
         for command in commands {
             let action = try XCTUnwrap(command.action, "\(command.title) has no action — a dead menu item")

@@ -125,10 +125,13 @@ enum FlapColors {
         Color(nsColor: glassGlyph(isDark: isDark, tone: tone)).opacity(0.7)
     }
 
-    /// The split between a glass card's two leaves — a dark gap, like the
-    /// real mechanism, strong enough to read on both the solid white
-    /// full-colour cards and the translucent dimmed ones.
-    static let glassHinge = NSColor.black.withAlphaComponent(0.62)
+    /// The split between a glass card's two leaves, painted over a gap cut
+    /// through the glyph (`DigitFaceRenderer.render`). In Light mode it is only a
+    /// soft shade: a dark line straight across black digits looked like
+    /// strikethrough.
+    static func glassHinge(isDark: Bool) -> NSColor {
+        NSColor.black.withAlphaComponent(isDark ? 0.62 : 0.2)
+    }
 
     static func digit(isDark: Bool) -> Color {
         isDark ? Color.white : Color.black

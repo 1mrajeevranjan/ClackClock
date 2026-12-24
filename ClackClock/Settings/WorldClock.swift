@@ -64,6 +64,8 @@ struct TimeZoneChoice: Identifiable {
     let city: String
     let offset: Int
     let offsetLabel: String
+    /// "India Standard Time", so a country finds zones named only for a city.
+    let zoneName: String
 
     init?(identifier: String, at date: Date) {
         guard let zone = TimeZone(identifier: identifier) else { return nil }
@@ -71,6 +73,7 @@ struct TimeZoneChoice: Identifiable {
         city = WorldClock.cityName(for: identifier)
         offset = zone.secondsFromGMT(for: date)
         offsetLabel = WorldClock.offsetLabel(for: zone, at: date)
+        zoneName = zone.localizedName(for: .standard, locale: .current) ?? ""
     }
 
     func matches(_ query: String) -> Bool {
@@ -78,12 +81,13 @@ struct TimeZoneChoice: Identifiable {
             .replacingOccurrences(of: "_", with: " ").replacingOccurrences(of: "/", with: " ")
         return query.isEmpty || id.replacingOccurrences(of: "_", with: " ")
             .replacingOccurrences(of: "/", with: " ").localizedStandardContains(query)
+            || zoneName.localizedStandardContains(query)
     }
 
     static func all(including identifier: String, at date: Date = Date()) -> [Self] {
         // macOS accepts aliases such as Asia/Kolkata that its known-identifiers list omits.
-        var identifiers = TimeZone.knownTimeZoneIdentifiers
-        if !identifiers.contains(identifier) { identifiers.append(identifier) }
+        // Kolkata is always offered: the list has only its old name, Calcutta.
+        let identifiers = Set(TimeZone.knownTimeZoneIdentifiers + ["Asia/Kolkata", identifier])
         return identifiers.compactMap { Self(identifier: $0, at: date) }
             .sorted { $0.offset == $1.offset ? $0.id < $1.id : $0.offset < $1.offset }
     }

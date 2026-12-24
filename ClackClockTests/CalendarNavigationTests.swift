@@ -110,6 +110,20 @@ final class CalendarNavigationTests: XCTestCase {
         XCTAssertEqual(navigation.selectedDate, date(2026, 10, 20), "Empty-space clicks in the day view leave selection alone")
     }
 
+    func testArrowKeysMoveTheSelectionAndTurnThePage() throws {
+        let calendar = Calendar.current
+        let date = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 10, day: 31)))
+        var navigation = CalendarNavigation(date: date, calendar: calendar)
+        navigation.moveSelection(byDays: 1)
+        XCTAssertEqual(calendar.dateComponents([.month, .day], from: navigation.selectedDate), DateComponents(month: 11, day: 1))
+        XCTAssertEqual(calendar.component(.month, from: navigation.displayedMonth), 11)
+        navigation.moveSelection(byDays: -7)
+        XCTAssertEqual(calendar.dateComponents([.month, .day], from: navigation.selectedDate), DateComponents(month: 10, day: 25))
+        navigation.showLargerRange()
+        navigation.moveSelection(byDays: 1)
+        XCTAssertEqual(calendar.component(.day, from: navigation.selectedDate), 25, "Months and years have no selected day to move")
+    }
+
     func testYearNavigationStopsAtSupportedBounds() {
         var first = CalendarNavigation(date: date(1, 1, 1), calendar: calendar)
         XCTAssertNil(first.pageTarget(by: -1))

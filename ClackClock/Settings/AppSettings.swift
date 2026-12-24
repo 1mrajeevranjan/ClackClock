@@ -166,7 +166,7 @@ enum WidgetColorStyle: String, CaseIterable, Identifiable {
 
     var label: String {
         switch self {
-        case .full: return "Full Color"
+        case .full: return "Full Colour"
         case .monochrome: return "Monochrome"
         }
     }

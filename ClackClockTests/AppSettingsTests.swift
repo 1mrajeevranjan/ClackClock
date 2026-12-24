@@ -29,6 +29,8 @@ final class AppSettingsTests: XCTestCase {
         XCTAssertFalse(newYork.matches("Tokyo"))
         XCTAssertEqual(newYork.offsetLabel, "UTC-05:00")
         XCTAssertEqual(choices.first { $0.id == "Asia/Kolkata" }?.offsetLabel, "UTC+05:30")
+        XCTAssertTrue(TimeZoneChoice.all(including: "UTC", at: winter).contains { $0.id == "Asia/Kolkata" },
+                      "Findable by its current name wherever the search starts")
     }
 
     private var suiteName: String!

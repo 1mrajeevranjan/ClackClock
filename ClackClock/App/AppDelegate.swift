@@ -39,7 +39,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         worldClocksCoordinator = WorldClocksCoordinator(timeProvider: timeProvider, settings: settings) { [weak self] in
             self?.settingsWindowController.show()
         }
-        reminderBanner = ReminderBannerController(notifications: reminderNotifications, store: reminderStore)
+        reminderBanner = ReminderBannerController(notifications: reminderNotifications, store: reminderStore, timerModel: timerModel)
     }
 }
 

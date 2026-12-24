@@ -81,6 +81,7 @@ struct PopoverClockView: View {
     let timerModel: CountdownTimer
     let stopwatch: Stopwatch
     @ObservedObject var presentation: PopoverPresentation
+    var openSettings: () -> Void = {}
 
     var body: some View {
         glassContent
@@ -138,6 +139,11 @@ struct PopoverClockView: View {
                 .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: .command)
                 .help("\(tab.label) (⌘\(index + 1))")
             }
+            // Settings used to be behind a right-click only, where few people look.
+            PopoverIconButton(systemName: "gearshape", size: PopoverTabButton.height, action: openSettings)
+                .keyboardShortcut(",", modifiers: .command)
+                .help("Settings (⌘,)")
+                .accessibilityLabel("Settings")
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Clock tools")
@@ -154,6 +160,7 @@ struct PopoverClockView: View {
                 }
             }
             let dueToday = reminderStore.dueTodayUnacknowledged.filter { !reminderNotifications.missedIDs.contains($0.id) }
+                .sorted { $0.date < $1.date }
             if !dueToday.isEmpty {
                 DueReminderBanner(reminders: dueToday) {
                     reminderStore.acknowledge($0)
@@ -191,6 +198,8 @@ struct PopoverClockView: View {
 }
 
 private struct PopoverTabButton: View {
+    static let height: CGFloat = 32
+
     let tab: PopoverTab
     let isSelected: Bool
     let action: () -> Void
@@ -203,14 +212,15 @@ private struct PopoverTabButton: View {
             } icon: {
                 Image(systemName: tab.icon)
                     .symbolRenderingMode(.hierarchical)
-                    .foregroundStyle(tab.color)
+                    // A blue icon all but vanished on the selected tab's own blue tint.
+                    .foregroundStyle(isSelected ? Color.primary : tab.color)
             }
                 .font(.system(size: 13, weight: isSelected ? .semibold : .medium))
                 .frame(maxWidth: .infinity)
-                .frame(height: 38)
-                .modifier(PopoverControlSurface(tint: tab.color.opacity(isSelected ? 0.2 : (isHovered ? 0.07 : 0)), cornerRadius: 12))
-                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(isSelected ? tab.color.opacity(0.35) : .clear))
-                .contentShape(RoundedRectangle(cornerRadius: 12))
+                .frame(height: Self.height)
+                .modifier(PopoverControlSurface(tint: tab.color.opacity(isSelected ? 0.2 : (isHovered ? 0.07 : 0)), cornerRadius: 10))
+                .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(isSelected ? tab.color.opacity(0.35) : .clear))
+                .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
         }
         .buttonStyle(.plain)
         .onHover { isHovered = $0 }

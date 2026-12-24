@@ -7,20 +7,15 @@ struct DateHeaderView: View {
     let date: Date
     var showYear: Bool = false
 
-    private static let formatter: DateFormatter = {
-        let f = DateFormatter()
-        f.dateFormat = "EEEE, MMMM d"
-        return f
-    }()
-
-    private static let formatterWithYear: DateFormatter = {
-        let f = DateFormatter()
-        f.dateFormat = "EEEE, MMMM d, yyyy"
-        return f
-    }()
+    /// A template, not a fixed pattern, so day and month follow the user's region
+    /// like every other date in the popover.
+    private var text: String {
+        let style = Date.FormatStyle.dateTime.weekday(.wide).month(.wide).day()
+        return date.formatted(showYear ? style.year() : style)
+    }
 
     var body: some View {
-        Text((showYear ? Self.formatterWithYear : Self.formatter).string(from: date))
+        Text(text)
             // HIG 9.1: a semantic style (15pt on macOS) rather than a fixed
             // size, so it follows Bold Text and matches system headers.
             .font(.title3.weight(.semibold))

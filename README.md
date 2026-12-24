@@ -62,15 +62,15 @@ Every character (digits, weekday, date, AM/PM) is a real rasterised flip card wi
 
 - Live split-flap clock in the menu bar, always at full brightness.
 - By default it shows just today's day of the month (e.g. `14`) to save menu bar space; switch to the full time in Settings › Appearance.
-- Left-click opens the popover. Right-click opens Settings, More (About, Support & Feedback, Tips, FAQ, Website, Rate App, Share App, More Apps by Me) and Quit.
+- Left-click opens the popover, whose gear opens Settings. Right-click opens Settings, More (About, Support & Feedback, Tips, FAQ, Website, Rate App, Share App, More Apps by Me) and Quit.
 
 ### Popover
 
 | Tab | What it does |
 |---|---|
-| **Calendar** | Month grid with reminder badges. Click the heading to browse months, then years. Select a day to add a reminder; the "Due Today" banner lists today's reminders with an acknowledge checkmark. |
-| **Timer** | Countdown set with hour, minute and second wheels. Shows a flip-card readout while running and a "Time's up" state when done. It counts against an absolute end time, so it can't drift. |
-| **Stopwatch** | Count-up stopwatch with start, stop and reset. It keeps exact elapsed time while the popover is closed. |
+| **Calendar** | Month grid with reminder badges. Click the heading to browse months, then years. Select a day to see, add or delete its reminders, and **Today** to come back; the "Due Today" banner lists today's reminders with a circle to check them off. |
+| **Timer** | Countdown set with hour, minute and second wheels (scroll, type or arrow keys) or a preset. Shows a flip-card readout while running with the end time, and a "Time's up" state when done, as a banner if the timer isn't on screen. It counts against an absolute end time, so it can't drift. |
+| **Stopwatch** | Count-up stopwatch with start, stop, laps and reset. It keeps exact elapsed time while the popover is closed. |
 
 ### Desktop widget
 
@@ -116,7 +116,7 @@ Every character (digits, weekday, date, AM/PM) is a real rasterised flip card wi
 | Menu bar | The day of the month (default), or the full time |
 | AM/PM style | Text or a sun/moon icon |
 | Digit font | System plus 37 bundled decorative fonts; chosen from a grid of samples; the preview follows the hovered or arrowed-to font |
-| Widget style | Full Color, Monochrome |
+| Widget style | Full Colour, Monochrome |
 | Card colour | Default, Graphite, Red, Orange, Yellow, Green, Blue, Purple, Pink |
 | Frosted glass | Translucent smoked-glass cards that keep a hint of the chosen colour |
 | Reminder sound | Your system alert sound, or any built-in macOS alert sound; each plays as you move to it in the open list |
@@ -215,21 +215,25 @@ DEVELOPER_ID="Developer ID Application: Your Name (TEAMID)" NOTARY_PROFILE=clack
 |---|---|---|
 | Popover | ⌘1 / ⌘2 / ⌘3 | Calendar / Timer / Stopwatch |
 | Calendar | ⌘N | Add a reminder for the selected day |
+| Popover | ⌘, | Settings |
 | Calendar | ⌘← / ⌘→ | Previous / next month, year, or page of years |
+| Calendar | ← → ↑ ↓ | Move the selected day |
+| Calendar | ⌘T | Today |
 | Timer | Return | Start |
 | Timer and Stopwatch | Space | Pause / resume (start / stop) |
-| Timer and Stopwatch | ⌘R | Reset |
+| Timer and Stopwatch | ⌘R | Reset (the stopwatch once paused) |
+| Stopwatch | ⌘L | Record a lap |
 | Settings | ⌘1 – ⌘4 | General / Appearance / Desktop Clock / World Clocks |
 
 ### Settings
 
-Open Settings by right-clicking the menu bar clock, or from the widget's context menu. The window has sidebar navigation and a live clock preview.
+Open Settings with the gear in the popover, by right-clicking the menu bar clock, or from the widget's context menu. The window has sidebar navigation, and a live clock preview for Appearance and Desktop Clock.
 
 | Tab | Controls |
 |---|---|
 | General | Launch at login, reminder notification access, reminder sound |
-| Appearance | Theme, AM/PM style, digit font |
-| Desktop Clock | Show widget on/off, size, time format, Full Color / Monochrome, card colour, frosted glass, date row, float across screen, fill screen |
+| Appearance | Theme, menu bar time or date, time format, AM/PM style, digit font |
+| Desktop Clock | Show widget on/off, size, fill screen, float across screen, date row, Full Colour / Monochrome, card colour, frosted glass |
 | World Clocks | Up to 5 clocks: time zone, optional name, where to show it, widget size, 12/24-hour |
 
 ## Permissions and Privacy

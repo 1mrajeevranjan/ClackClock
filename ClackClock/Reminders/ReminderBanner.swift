@@ -17,11 +17,13 @@ final class ReminderBannerController {
     private let hosting = NSHostingView(rootView: ReminderBannerStack(reminders: [], onDismiss: { _ in }, onSilence: {}))
     private let notifications: ReminderNotifications
     private let store: ReminderStore
+    private let timerModel: CountdownTimer
     private var cancellables = Set<AnyCancellable>()
 
-    init(notifications: ReminderNotifications, store: ReminderStore) {
+    init(notifications: ReminderNotifications, store: ReminderStore, timerModel: CountdownTimer) {
         self.notifications = notifications
         self.store = store
+        self.timerModel = timerModel
         panel = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
         panel.isFloatingPanel = true
         // Above app windows like a real banner, below menus.
@@ -34,26 +36,36 @@ final class ReminderBannerController {
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
         panel.contentView = hosting
 
-        notifications.$ringingIDs
-            .removeDuplicates()
+        // A finished countdown only chimed once: with the popover closed, nothing on
+        // screen said so. While the timer itself is on screen, it already does.
+        let timerFinishedUnseen = timerModel.$isFinished.removeDuplicates()
+            .map { [weak timerModel] finished in finished && timerModel?.isDisplayActive == false }
+        notifications.$ringingIDs.removeDuplicates()
+            .combineLatest(timerFinishedUnseen)
             .receive(on: DispatchQueue.main)
-            .sink { [weak self] ids in self?.show(ids) }
+            .sink { [weak self] ids, timerFinished in self?.show(ids, timerFinished: timerFinished) }
             .store(in: &cancellables)
     }
 
-    private func show(_ ids: Set<UUID>) {
+    private static func timerLength(_ seconds: Int) -> String {
+        Duration.seconds(seconds).formatted(.units(allowed: [.hours, .minutes, .seconds], width: .abbreviated))
+    }
+
+    private func show(_ ids: Set<UUID>, timerFinished: Bool) {
         let reminders = store.reminders.filter { ids.contains($0.id) }.sorted { $0.date < $1.date }
-        guard !reminders.isEmpty, let screen = NSScreen.screens.first else {
+        guard !reminders.isEmpty || timerFinished, let screen = NSScreen.screens.first else {
             panel.orderOut(nil)
             return
         }
         hosting.rootView = ReminderBannerStack(
             reminders: reminders,
+            finishedTimer: timerFinished ? Self.timerLength(timerModel.inputDuration) : nil,
             onDismiss: { [weak self] reminder in
                 self?.notifications.handleResponse(actionIdentifier: ReminderNotifications.dismissActionIdentifier,
                                                    requestIdentifier: ReminderNotifications.identifier(for: reminder.id))
             },
-            onSilence: { [weak self] in self?.notifications.stopAlarm() }
+            onSilence: { [weak self] in self?.notifications.stopAlarm() },
+            onTimerDone: { [weak self] in self?.timerModel.reset() }
         )
         let size = hosting.fittingSize
         let area = screen.visibleFrame
@@ -74,7 +86,7 @@ final class ReminderBannerController {
             panel.animator().alphaValue = 1
         }
         NSAccessibility.post(element: panel, notification: .announcementRequested, userInfo: [
-            .announcement: "Reminder: " + reminders.map(\.title).joined(separator: ", "),
+            .announcement: (reminders.map { "Reminder: \($0.title)" } + (timerFinished ? ["Time’s up"] : [])).joined(separator: ", "),
             .priority: NSAccessibilityPriorityLevel.high.rawValue
         ])
     }
@@ -82,13 +94,22 @@ final class ReminderBannerController {
 
 struct ReminderBannerStack: View {
     let reminders: [Reminder]
+    /// How long the countdown that just ended was ("5 min"); nil without one.
+    var finishedTimer: String?
     let onDismiss: (Reminder) -> Void
     let onSilence: () -> Void
+    var onTimerDone: () -> Void = {}
 
     var body: some View {
         VStack(spacing: 8) {
             ForEach(reminders) { reminder in
-                ReminderBannerCard(reminder: reminder, onDismiss: { onDismiss(reminder) }, onSilence: onSilence)
+                BannerCard(title: reminder.title, kind: "reminder",
+                           detail: "Reminder · \(reminder.date.formatted(date: .omitted, time: .shortened))",
+                           hint: "Silences the alarm", onDismiss: { onDismiss(reminder) }, onClick: onSilence)
+            }
+            if let finishedTimer {
+                BannerCard(title: "Time’s up", kind: "timer", detail: "Timer · \(finishedTimer)",
+                           hint: "Dismisses the timer", onDismiss: onTimerDone, onClick: onTimerDone)
             }
         }
         .fixedSize()
@@ -99,26 +120,29 @@ struct ReminderBannerStack: View {
 /// button on the right — no hairline column, which looked like a seam in the
 /// glass. Clicking the body only silences the alarm, as it does on the native
 /// alert.
-private struct ReminderBannerCard: View {
+private struct BannerCard: View {
     private static let cornerRadius: CGFloat = 16
 
-    let reminder: Reminder
+    let title: String
+    let kind: String
+    let detail: String
+    let hint: String
     let onDismiss: () -> Void
-    let onSilence: () -> Void
+    let onClick: () -> Void
 
     var body: some View {
         HStack(spacing: 0) {
-            Button(action: onSilence) {
+            Button(action: onClick) {
                 HStack(spacing: 10) {
                     Image(nsImage: NSApp.applicationIconImage)
                         .resizable()
                         .frame(width: 32, height: 32)
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(reminder.title)
+                        Text(title)
                             .font(.system(size: 13, weight: .semibold))
                             .lineLimit(3)
-                        Text("Reminder · \(reminder.date.formatted(date: .omitted, time: .shortened))")
+                        Text(detail)
                             .font(.system(size: 12))
                             .foregroundStyle(.secondary)
                     }
@@ -128,15 +152,15 @@ private struct ReminderBannerCard: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("\(reminder.title), reminder")
-            .accessibilityHint("Silences the alarm")
+            .accessibilityLabel("\(title), \(kind)")
+            .accessibilityHint(hint)
 
             Button("Dismiss", action: onDismiss)
                 .buttonStyle(.bordered)
                 .buttonBorderShape(.capsule)
                 .controlSize(.large)
                 .padding(.trailing, 14)
-                .accessibilityLabel("Dismiss \(reminder.title)")
+                .accessibilityLabel("Dismiss \(title)")
         }
         .frame(width: 360)
         .fixedSize(horizontal: false, vertical: true)

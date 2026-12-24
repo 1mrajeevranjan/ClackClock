@@ -49,9 +49,9 @@ struct SettingsView: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            VStack(spacing: 8) {
+            VStack(spacing: 2) {
                 ForEach(Array(SettingsTab.allCases.enumerated()), id: \.element) { index, tab in
-                    SettingsNavigationCard(tab: tab, isSelected: selectedTab == tab) {
+                    SettingsSidebarRow(tab: tab, isSelected: selectedTab == tab) {
                         selectedTab = tab
                         highlightedFont = nil
                     }
@@ -60,10 +60,10 @@ struct SettingsView: View {
                 }
                 Spacer(minLength: 0)
             }
-            .padding(12)
+            .padding(10)
             .accessibilityElement(children: .contain)
             .accessibilityLabel("Settings sections")
-            .frame(width: 196)
+            .frame(width: 180)
 
             Divider()
 
@@ -107,7 +107,6 @@ struct SettingsView: View {
     private var selectedTabContent: some View {
         switch selectedTab {
         case .general:
-            clockPreview
             settingsCard {
                 SettingsRow("Launch at login", detail: settings.launchAtLoginIssue ?? "Ready whenever you start your Mac.") {
                     Toggle("Launch at login", isOn: $settings.launchAtLogin).fixedSize()
@@ -158,18 +157,27 @@ struct SettingsView: View {
                     .pickerStyle(.segmented)
                 }
                 Divider()
-                SettingsRow("Menu bar", detail: "Date shows only the day of the month, using less space.") {
+                SettingsRow("Menu bar", detail: "Date shows only the day of the month.") {
                     Picker("Menu bar", selection: $settings.menuBarDisplay) {
                         ForEach(MenuBarDisplay.allCases) { Text($0.label).tag($0) }
                     }
                     .pickerStyle(.segmented)
                 }
                 Divider()
-                SettingsRow("AM/PM style") {
+                // Here, not under Desktop Clock: it changes the menu bar and popover too.
+                SettingsRow("Time format") {
+                    Picker("Time format", selection: $settings.timeFormat) {
+                        ForEach(TimeFormat.allCases) { Text($0.label).tag($0) }
+                    }
+                    .pickerStyle(.segmented)
+                }
+                Divider()
+                SettingsRow("AM/PM style", detail: showsMeridiem ? nil : "Used with the 12-hour format.") {
                     Picker("AM/PM style", selection: $settings.meridiemStyle) {
                         ForEach(MeridiemStyle.allCases) { Text($0.label).tag($0) }
                     }
                     .pickerStyle(.segmented)
+                    .disabled(!showsMeridiem)
                 }
             }
             settingsCard("Digit font") {
@@ -192,28 +200,32 @@ struct SettingsView: View {
                     .disabled(settings.fillScreen)
                 }
                 Divider()
-                SettingsRow("Time format") {
-                    Picker("Time format", selection: $settings.timeFormat) {
-                        ForEach(TimeFormat.allCases) { Text($0.label).tag($0) }
-                    }
-                    .pickerStyle(.segmented)
+                SettingsRow("Fill screen") {
+                    Toggle("Fill screen", isOn: $settings.fillScreen).fixedSize()
+                }
+                Divider()
+                SettingsRow("Float across screen", detail: settings.fillScreen ? "Turn off Fill screen to let the clock float." : nil) {
+                    Toggle("Float across screen", isOn: $settings.floatAcrossScreen).fixedSize()
+                        .disabled(settings.fillScreen)
                 }
                 Divider()
                 SettingsRow("Show date") {
                     Toggle("Show date", isOn: $settings.showDateOnOverlay).fixedSize()
                 }
             }
-            settingsCard("Behaviour") {
+            settingsCard("Style") {
                 SettingsRow("Colour style") {
                     Picker("Colour style", selection: $settings.widgetColorStyle) {
                         ForEach(WidgetColorStyle.allCases) { Text($0.label).tag($0) }
                     }
                     .pickerStyle(.segmented)
                 }
+                Divider()
                 SettingsRow("Card colour", detail: settings.widgetColorStyle == .monochrome ? "Monochrome keeps cards clear, like macOS widgets." : nil) {
                     CardTintPicker(selection: $settings.cardTint)
                         .disabled(settings.widgetColorStyle == .monochrome)
                 }
+                Divider()
                 SettingsRow("Frosted glass", detail: "Cards turn translucent and blur what's behind them.") {
                     Toggle("Frosted glass", isOn: $settings.frostedCards).fixedSize()
                 }
@@ -225,36 +237,17 @@ struct SettingsView: View {
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                Divider()
-                SettingsRow("Fill screen") {
-                    Toggle("Fill screen", isOn: $settings.fillScreen).fixedSize()
-                }
-                SettingsRow("Float across screen") {
-                    Toggle("Float across screen", isOn: $settings.floatAcrossScreen).fixedSize()
-                        .disabled(settings.fillScreen)
-                }
-                if settings.fillScreen {
-                    Text("Turn off Fill screen to let the clock float.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
             }
 
         case .worldClocks:
             if settings.worldClocks.isEmpty {
-                VStack(spacing: 12) {
-                    Image(systemName: "globe.europe.africa")
-                        .font(.system(size: 40, weight: .light))
-                        .foregroundStyle(.secondary)
-                    Text("A world of time")
-                        .font(.title3.weight(.semibold))
+                ContentUnavailableView {
+                    Label("No World Clocks", systemImage: "globe")
+                } description: {
                     Text("Add a city to see its time in your menu bar or on your desktop.")
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
+                } actions: {
+                    addClockButton
                 }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 20)
             }
             ForEach(settings.worldClocks) { clock in
                 if let binding = worldClockBinding(clock.id) {
@@ -265,20 +258,27 @@ struct SettingsView: View {
                     }
                 }
             }
-            HStack {
-                Text("\(settings.worldClocks.count) of \(WorldClock.maxCount) clocks")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                Spacer()
-                Button {
-                    addingClock = true
-                } label: {
-                    Label("Add Clock", systemImage: "plus")
+            if !settings.worldClocks.isEmpty {
+                HStack {
+                    Text("\(settings.worldClocks.count) of \(WorldClock.maxCount) clocks")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    addClockButton
                 }
-                .buttonStyle(.borderedProminent)
-                .disabled(!settings.canAddWorldClock)
             }
         }
+    }
+
+    private var addClockButton: some View {
+        Button { addingClock = true } label: { Label("Add Clock", systemImage: "plus") }
+            .buttonStyle(.borderedProminent)
+            .disabled(!settings.canAddWorldClock)
+    }
+
+    /// World clocks pick their own format, so AM/PM can matter even when the main clock is 24-hour.
+    private var showsMeridiem: Bool {
+        settings.timeFormat == .twelveHour || settings.worldClocks.contains { $0.timeFormat == .twelveHour }
     }
 
     private var clockPreview: some View {
@@ -294,16 +294,16 @@ struct SettingsView: View {
                             isDark: colorScheme == .dark, glassCard: true,
                             fontName: previewFont.postscriptName)
             }
-            Text("CLOCK PREVIEW")
-                .font(.system(size: 9, weight: .semibold))
-                .tracking(1.8)
-                .foregroundStyle(.secondary)
         }
+        .environment(\.glassTone, selectedTab == .desktopClock && settings.widgetColorStyle == .monochrome ? .monochrome : .vivid)
         .environment(\.cardTint, selectedTab == .desktopClock ? settings.cardTint : .standard)
         .environment(\.cardFrost, selectedTab == .desktopClock && settings.frostedCards ? .onPanel : .off)
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 14)
-        .background(Color.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 12))
+        .padding(.vertical, 18)
+        // Stands in for a wallpaper: white cards vanished on the near-white
+        // window, and clear or frosted ones need something behind them.
+        .background(LinearGradient(colors: [.blue.opacity(0.35), .indigo.opacity(0.55)], startPoint: .topLeading, endPoint: .bottomTrailing),
+                    in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Clock preview, 10:09:30, \(previewFont.label) font")
     }
@@ -311,16 +311,11 @@ struct SettingsView: View {
     private func settingsCard<Content: View>(_ title: String? = nil, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             if let title {
-                Text(title).font(.caption).foregroundStyle(.secondary).accessibilityAddTraits(.isHeader)
+                Text(title).font(.headline).accessibilityAddTraits(.isHeader)
             }
             content()
         }
-        .toggleStyle(.switch)
-        .controlSize(.regular)
-        .padding(14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color.primary.opacity(0.06)))
+        .modifier(SettingsCardSurface())
     }
 
     private func worldClockBinding(_ id: WorldClock.ID) -> Binding<WorldClock>? {
@@ -335,7 +330,20 @@ struct SettingsView: View {
     }
 }
 
-private struct SettingsNavigationCard: View {
+struct SettingsCardSurface: ViewModifier {
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
+        content
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color(nsColor: .controlBackgroundColor), in: shape)
+            .overlay(shape.strokeBorder(Color.primary.opacity(0.06)))
+    }
+}
+
+/// A plain sidebar row: only the selected one is filled, so the list reads as
+/// navigation instead of a stack of buttons.
+private struct SettingsSidebarRow: View {
     let tab: SettingsTab
     let isSelected: Bool
     let action: () -> Void
@@ -343,31 +351,22 @@ private struct SettingsNavigationCard: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 10) {
+            HStack(spacing: 8) {
                 Image(systemName: tab.icon)
-                    .font(.system(size: 17, weight: .medium))
-                    .foregroundStyle(isSelected ? Color.accentColor : Color.secondary)
-                    .frame(width: 20, height: 20)
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundStyle(Color.accentColor)
+                    .frame(width: 20)
                     .accessibilityHidden(true)
                 Text(tab.label)
-                    .font(.system(size: 13, weight: isSelected ? .semibold : .medium))
                     .fixedSize(horizontal: true, vertical: false)
                 Spacer(minLength: 0)
             }
             .foregroundStyle(.primary)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 10)
-            .background(
-                isSelected ? Color.accentColor.opacity(0.12)
-                    : Color(nsColor: .controlBackgroundColor).opacity(isHovered ? 1 : 0.65),
-                in: RoundedRectangle(cornerRadius: 10)
-            )
-            .overlay {
-                RoundedRectangle(cornerRadius: 10)
-                    .strokeBorder(isSelected ? Color.accentColor.opacity(0.35)
-                                  : Color.primary.opacity(isHovered ? 0.14 : 0.06))
-            }
-            .contentShape(RoundedRectangle(cornerRadius: 10))
+            .padding(.horizontal, 8)
+            .frame(height: 30)
+            .background(Color.primary.opacity(isSelected ? 0.1 : (isHovered ? 0.05 : 0)),
+                        in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .onHover { isHovered = $0 }
@@ -403,22 +402,30 @@ struct SettingsRow<Content: View>: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            ControlColumn(width: 220) { content.labelsHidden() }
+            ControlColumn(width: 220) { content.labelsHidden().toggleStyle(SmallSwitchStyle()) }
         }
         .frame(maxWidth: .infinity)
+    }
+}
+
+/// Switches at the size System Settings uses; pickers keep the regular one.
+private struct SmallSwitchStyle: ToggleStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        Toggle(configuration).toggleStyle(.switch).controlSize(.small)
     }
 }
 
 /// Offers controls the column's standard width, but reports the width a rigid
 /// control actually takes. A four-segment picker can't shrink to 220pt, and a
 /// plain `.frame(width:)` let it spill left over the row's label and detail text.
+/// A switch takes far less, leaving that text room to stay on one line.
 private struct ControlColumn: Layout {
     let width: CGFloat
 
     private func fittedSize(_ subviews: Subviews, height: CGFloat?) -> CGSize {
         guard let subview = subviews.first else { return .zero }
         let size = subview.sizeThatFits(ProposedViewSize(width: width, height: height))
-        return CGSize(width: max(width, size.width), height: size.height)
+        return CGSize(width: size.width, height: size.height)
     }
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
@@ -500,7 +507,7 @@ private struct TimezonePickerView: View {
                     }
                 }
                 .padding(10)
-                .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 8))
+                .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
             }
             .padding(20)
 
@@ -525,7 +532,26 @@ private struct TimezonePickerView: View {
                         .id(choice.id)
                     }
                 }
-                .onAppear { proxy.scrollTo(pendingSelection, anchor: .center) }
+                .task {
+                    // The first pass scrolls by estimated row heights and stops short of
+                    // the current zone; once those rows exist, the second lands on it.
+                    proxy.scrollTo(pendingSelection, anchor: .center)
+                    try? await Task.sleep(for: .milliseconds(50))
+                    proxy.scrollTo(pendingSelection, anchor: .center)
+                }
+                .onChange(of: filterText) {
+                    // Return chooses what's on screen, not a zone the search has hidden.
+                    let matches = filteredChoices
+                    if let first = matches.first, !matches.contains(where: { $0.id == pendingSelection }) {
+                        pendingSelection = first.id
+                    }
+                }
+                .contextMenu(forSelectionType: String.self, menu: { _ in }) { ids in
+                    // Double-click, as in any Mac chooser.
+                    guard let id = ids.first else { return }
+                    selection = id
+                    dismiss()
+                }
                 .overlay {
                     if matches.isEmpty {
                         ContentUnavailableView.search(text: filterText)
@@ -545,6 +571,7 @@ private struct TimezonePickerView: View {
                 }
                 .buttonStyle(.borderedProminent)
                 .keyboardShortcut(.defaultAction)
+                .disabled(matches.isEmpty)
             }
             .padding(20)
         }

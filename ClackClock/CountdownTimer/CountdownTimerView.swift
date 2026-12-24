@@ -1,12 +1,14 @@
 import SwiftUI
 
 struct CountdownTimerView: View {
+    private static let presetMinutes = [5, 10, 15, 30, 60]
+
     @ObservedObject var timerModel: CountdownTimer
     @ObservedObject var settings: AppSettings
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
-        VStack(spacing: 22) {
+        VStack(spacing: 18) {
             if timerModel.isFinished {
                 Image(systemName: "bell.badge")
                     .font(.system(size: 34, weight: .light))
@@ -14,11 +16,20 @@ struct CountdownTimerView: View {
                     .accessibilityHidden(true)
                 Text("Time’s up")
                     .font(.title2.weight(.semibold))
-                Button("Done") { timerModel.reset() }
-                    .popoverActionButton(prominent: true)
-                    .keyboardShortcut(.defaultAction)
+                HStack(spacing: 12) {
+                    Button("Repeat") {
+                        timerModel.reset()
+                        timerModel.start()
+                    }
+                    .popoverActionButton()
+                    Button("Done") { timerModel.reset() }
+                        .popoverActionButton(prominent: true)
+                        .keyboardShortcut(.defaultAction)
+                }
             } else if timerModel.isRunning || timerModel.remainingSeconds > 0 {
-                Label(timerModel.isRunning ? "Counting down" : "Paused", systemImage: timerModel.isRunning ? "timer" : "pause.circle")
+                // When it ends is the one thing the moving digits don't already say.
+                Label(timerModel.endDate.map { "Ends at \($0.formatted(date: .omitted, time: .shortened))" } ?? "Paused",
+                      systemImage: timerModel.isRunning ? "bell" : "pause.circle")
                     .font(.callout.weight(.medium))
                     .foregroundStyle(.primary)
                     .padding(.horizontal, 12)
@@ -55,26 +66,30 @@ struct CountdownTimerView: View {
                     .help("Pause or resume (Space)")
                 }
             } else {
-                VStack(spacing: 6) {
-                    Text("Set a little time aside")
-                        .font(.headline)
-                    Text("Scroll a column or use the arrow keys.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
+                Text("Scroll, type or use the arrow keys")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
                 TimeWheelPicker(hours: $timerModel.inputHours, minutes: $timerModel.inputMinutes, seconds: $timerModel.inputSeconds)
+                HStack(spacing: 8) {
+                    ForEach(Self.presetMinutes, id: \.self) { minutes in
+                        Button(minutes < 60 ? "\(minutes) min" : "\(minutes / 60) hr") { timerModel.setInput(minutes: minutes) }
+                            .popoverActionButton()
+                            .buttonBorderShape(.capsule)
+                            .controlSize(.regular)
+                    }
+                }
                 Button { timerModel.start() } label: {
                     Label("Start Timer", systemImage: "play.fill")
                         .frame(minWidth: 100)
                 }
                 .popoverActionButton(prominent: true)
                 .keyboardShortcut(.defaultAction)
-                .disabled(timerModel.inputHours == 0 && timerModel.inputMinutes == 0 && timerModel.inputSeconds == 0)
+                .disabled(timerModel.inputDuration == 0)
             }
         }
         .controlSize(.large)
         .tint(.orange)
-        .frame(maxWidth: .infinity, minHeight: 280)
+        .frame(maxWidth: .infinity, minHeight: 292)
         .padding(20)
         .modifier(PopoverCardSurface(tint: .orange))
     }

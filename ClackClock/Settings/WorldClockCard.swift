@@ -40,8 +40,9 @@ struct WorldClockCard: View {
                         Spacer(minLength: 4)
                         Image(systemName: "chevron.up.chevron.down").font(.caption2)
                     }
-                    .padding(6)
-                    .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 6))
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 5)
+                    .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -76,9 +77,6 @@ struct WorldClockCard: View {
                 .pickerStyle(.segmented)
             }
         }
-        .padding(14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color.primary.opacity(0.06)))
+        .modifier(SettingsCardSurface())
     }
 }
