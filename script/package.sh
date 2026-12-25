@@ -5,7 +5,9 @@
 #   bash script/package.sh                        archive and export first, then package
 #   NOTARIZE=0 bash script/package.sh ...         layout trial, skips Apple's notary
 #
-# Writes dist/ClackClock-<version>.dmg and its checksum. The window: MishoraStudio
+# Writes dist/ClackClock-<version>.dmg, its checksum, and <dmg>.signature for
+# automatic updates: upload the DMG and the .signature together in the website
+# admin, then "add as update". The window: MishoraStudio
 # background (redraw with Packaging/make_dmg_background.py), Applications on the
 # left, the app on the right, the app icon as the volume icon. Finder lays the
 # window out, so it briefly opens on screen.
@@ -15,6 +17,8 @@ IDENTITY="Developer ID Application: Rajeev Ranjan (SG8NYPLMNY)"
 TEAM_ID="SG8NYPLMNY"
 NOTARY_PROFILE="shiftos-notary"
 NOTARIZE="${NOTARIZE:-1}"
+# Keychain account of this app's own Sparkle key.
+SPARKLE_ACCOUNT="clackclock"
 # An exported .app may be given relative to the caller's directory.
 APP_PATH=""
 if [ -n "${1:-}" ]; then APP_PATH="$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"; fi
@@ -65,8 +69,24 @@ fi
 [ -d "$APP_PATH" ] || { echo "error: $APP_PATH not found" >&2; exit 1; }
 codesign --verify --deep --strict "$APP_PATH"
 
+# Checked first, so a wrong key fails before any notarization.
+# sign_update comes with the Sparkle package, after one Xcode build.
+SIGN_UPDATE="${SIGN_UPDATE:-$(ls -d "$WORK"/dd/SourcePackages/artifacts/sparkle/Sparkle/bin/sign_update \
+    "$HOME"/Library/Developer/Xcode/DerivedData/ClackClock-*/SourcePackages/artifacts/sparkle/Sparkle/bin/sign_update \
+    2>/dev/null | head -1 || true)}"
+[ -x "$SIGN_UPDATE" ] || { echo "error: Sparkle's sign_update not found — build the project in Xcode once" >&2; exit 1; }
+# The app must carry the public half of the key that signs its updates, or no
+# installed copy would accept them.
+PUBLIC_KEY="$("$(dirname "$SIGN_UPDATE")/generate_keys" --account "$SPARKLE_ACCOUNT" -p)"
+[ "$PUBLIC_KEY" = "$(/usr/libexec/PlistBuddy -c "Print SUPublicEDKey" "$APP_PATH/Contents/Info.plist")" ] \
+    || { echo "error: the app's SUPublicEDKey is not the $SPARKLE_ACCOUNT key — rebuild the app" >&2; exit 1; }
 NAME="$(basename "$APP_PATH" .app)"
 VERSION="$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" "$APP_PATH/Contents/Info.plist")"
+BUILD="$(/usr/libexec/PlistBuddy -c "Print CFBundleVersion" "$APP_PATH/Contents/Info.plist")"
+# Sparkle compares the feed's version (the website publishes the marketing
+# version) with CFBundleVersion. If they differ, every copy reinstalls the same
+# update on each check, or never sees it at all.
+[ "$VERSION" = "$BUILD" ] || { echo "error: version $VERSION but build $BUILD — set Build to $VERSION in Xcode (General tab) and export again" >&2; exit 1; }
 DMG="$PWD/dist/${NAME// /-}-$VERSION.dmg"
 [ -e "/Volumes/$NAME" ] && { echo "error: eject the mounted $NAME disk first" >&2; exit 1; }
 
@@ -154,5 +174,11 @@ if [ "$NOTARIZE" = 1 ]; then
     xcrun stapler staple "$DMG"
     spctl -a -t open --context context:primary-signature -vv "$DMG"
 fi
+# Signed LAST: stapling changes the file, and the signature covers every byte.
+echo "==> Signing for in-app updates"
+LINE="$("$SIGN_UPDATE" --account "$SPARKLE_ACCOUNT" "$DMG")"
+SIG="$(printf '%s' "$LINE" | sed -n 's/.*edSignature="\([^"]*\)".*/\1/p')"
+"$SIGN_UPDATE" --account "$SPARKLE_ACCOUNT" --verify "$DMG" "$SIG" >/dev/null || { echo "error: the update signature does not verify" >&2; exit 1; }
+printf '%s\n' "$LINE" > "$DMG.signature"
 (cd dist && shasum -a 256 "$(basename "$DMG")" > "$(basename "$DMG").sha256")
 echo "Done: $DMG"

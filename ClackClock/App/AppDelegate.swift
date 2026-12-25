@@ -13,6 +13,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var worldClocksCoordinator: WorldClocksCoordinator?
     private var reminderBanner: ReminderBannerController?
     private var focusReturn: FocusReturn?
+    private let whatsNew = WhatsNew()
+    private var updateController: UpdateController?
     lazy var reminderNotifications = ReminderNotifications(store: reminderStore, settings: settings)
     private lazy var settingsWindowController = SettingsWindowController(settings: settings, reminderNotifications: reminderNotifications)
 
@@ -29,7 +31,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         focusReturn = FocusReturn()
         statusItemController = StatusItemController(timeProvider: timeProvider, settings: settings, reminderStore: reminderStore,
                                                     notifications: reminderNotifications,
-                                                    timerModel: timerModel, stopwatch: stopwatch) { [weak self] in
+                                                    timerModel: timerModel, stopwatch: stopwatch, whatsNew: whatsNew) { [weak self] in
             self?.settingsWindowController.show()
         }
         overlayWindowController = OverlayWindowController(timeProvider: timeProvider, settings: settings, reminderStore: reminderStore,
@@ -40,6 +42,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self?.settingsWindowController.show()
         }
         reminderBanner = ReminderBannerController(notifications: reminderNotifications, store: reminderStore, timerModel: timerModel)
+        updateController = UpdateController(whatsNew: whatsNew) { [weak self] in self?.canRelaunch ?? false }
+    }
+
+    /// Nothing a relaunch would lose or close: timers live in memory only.
+    private var canRelaunch: Bool {
+        timerModel.remainingSeconds == 0 && !timerModel.isFinished && !stopwatch.isInUse
+            && !reminderNotifications.isRinging && !FocusReturn.hasOpenWindow(NSApp.windows)
     }
 }
 
@@ -53,7 +62,7 @@ final class FocusReturn {
     /// Clicking another app also closes a popover, and that app needs a moment
     /// to come to the front. Checking sooner still sees ClackClock there and
     /// takes focus away from the app the user just picked.
-    private static let settleDelay: TimeInterval = 0.15
+    private nonisolated static let settleDelay: TimeInterval = 0.15
 
     private var previousApp: NSRunningApplication?
 
@@ -76,7 +85,11 @@ final class FocusReturn {
 
     /// Widgets and the reminder banner can't become key, so they don't count as open.
     static func shouldReturnFocus(isFrontmost: Bool, windows: [NSWindow]) -> Bool {
-        isFrontmost && !windows.contains { $0.isVisible && $0.canBecomeKey }
+        isFrontmost && !hasOpenWindow(windows)
+    }
+
+    static func hasOpenWindow(_ windows: [NSWindow]) -> Bool {
+        windows.contains { $0.isVisible && $0.canBecomeKey }
     }
 
     private func returnFocusIfIdle() {

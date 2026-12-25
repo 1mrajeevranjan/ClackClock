@@ -81,6 +81,8 @@ struct PopoverClockView: View {
     let timerModel: CountdownTimer
     let stopwatch: Stopwatch
     @ObservedObject var presentation: PopoverPresentation
+    /// Not observed here: only its banner redraws.
+    var whatsNew: WhatsNew?
     var openSettings: () -> Void = {}
 
     var body: some View {
@@ -115,6 +117,8 @@ struct PopoverClockView: View {
     private var content: some View {
         VStack(spacing: 18) {
             tabRow
+
+            if let whatsNew { WhatsNewBanner(whatsNew: whatsNew) }
 
             Group {
                 switch presentation.selectedTab {

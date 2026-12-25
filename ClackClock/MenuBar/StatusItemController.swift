@@ -21,7 +21,7 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
 
     @MainActor
     init(timeProvider: TimeProvider, settings: AppSettings, reminderStore: ReminderStore, notifications: ReminderNotifications,
-         timerModel: CountdownTimer, stopwatch: Stopwatch, onOpenSettings: @escaping () -> Void) {
+         timerModel: CountdownTimer, stopwatch: Stopwatch, whatsNew: WhatsNew? = nil, onOpenSettings: @escaping () -> Void) {
         self.timeProvider = timeProvider
         self.settings = settings
         self.notifications = notifications
@@ -45,7 +45,7 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
         popover.contentViewController = VibrantHostingController(
             rootView: PopoverClockView(timeProvider: timeProvider, settings: settings, reminderStore: reminderStore, reminderNotifications: notifications,
                                        timerModel: timerModel, stopwatch: stopwatch, presentation: popoverPresentation,
-                                       openSettings: { [weak self] in
+                                       whatsNew: whatsNew, openSettings: { [weak self] in
                                            self?.popover.performClose(nil)
                                            self?.onOpenSettings()
                                        }),
@@ -287,6 +287,8 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
         Why is the glass softer? Stronger wallpaper diffusion needs Screen Recording permission. The clock still works with system vibrancy when permission is unavailable.
 
         How do reminder sounds work? At a reminder's time ClackClock plays the sound chosen in General settings on a loop. Click Dismiss on the notification to stop it and delete the reminder; clicking the notification itself only silences it. To keep reminders on screen until dismissed, set ClackClock's Alert Style to Persistent in System Settings › Notifications.
+
+        How does ClackClock update? By itself: new versions from mishorastudio.com are installed in the background once no timer, stopwatch or window is in use. The popover then lists what’s new.
 
         Do timers continue when the popover closes? Yes. Reopening immediately shows the current time without keeping hidden display animations running.
         """)

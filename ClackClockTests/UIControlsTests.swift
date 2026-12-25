@@ -498,6 +498,73 @@ final class UIControlsTests: XCTestCase {
 
 // MARK: - Harness
 
+final class WhatsNewTests: XCTestCase {
+    /// The markup mishorastudio.com publishes, with what `sanitizeHtml` escapes.
+    private let feed = """
+    <h3>What's new in ClackClock 1.4.0</h3>
+    <ul>
+    <li><b>Laps &amp; timers</b> — Press ⌘L to record a lap.</li>
+    <li>Plain line — no title.</li>
+    <li> </li>
+    </ul>
+    """
+
+    func testNotesShowOnceAfterTheUpdateThatBroughtThem() {
+        let defaults = isolatedDefaults()
+        let old = WhatsNew(defaults: defaults, version: "1.3.0")
+        XCTAssertTrue(old.lines.isEmpty, "a fresh install has nothing new to its user")
+
+        old.save(html: feed, for: "1.4.0")
+        XCTAssertTrue(WhatsNew(defaults: defaults, version: "1.3.0").lines.isEmpty, "downloaded but not installed yet")
+
+        let updated = WhatsNew(defaults: defaults, version: "1.4.0")
+        XCTAssertEqual(updated.lines, [
+            .init(title: "Laps & timers", text: "Press ⌘L to record a lap."),
+            .init(title: nil, text: "Plain line — no title.")
+        ])
+        updated.dismiss()
+        XCTAssertTrue(updated.lines.isEmpty)
+        XCTAssertTrue(WhatsNew(defaults: defaults, version: "1.4.0").lines.isEmpty, "Got It is for good")
+    }
+
+    @MainActor
+    func testPopoverShowsTheNotesUntilGotIt() throws {
+        let defaults = isolatedDefaults()
+        WhatsNew(defaults: defaults, version: "1.3.0").save(html: feed, for: "1.4.0")
+        let timeProvider = TimeProvider(), timer = CountdownTimer(playCompletionSound: {}), stopwatch = Stopwatch()
+        let settings = AppSettings(defaults: defaults), store = ReminderStore(defaults: defaults)
+        let ui = HostedView(PopoverClockView(
+            timeProvider: timeProvider, settings: settings, reminderStore: store,
+            reminderNotifications: ReminderNotifications(store: store, settings: settings),
+            timerModel: timer, stopwatch: stopwatch,
+            presentation: PopoverPresentation(timeProvider: timeProvider, timerModel: timer, stopwatch: stopwatch),
+            whatsNew: WhatsNew(defaults: defaults, version: "1.4.0")
+        ), size: NSSize(width: PopoverClockView.width, height: 760))
+        XCTAssertTrue(ui.has("What’s New in ClackClock 1.4.0"), ui.dump())
+        // SNAPSHOT
+        try ui.press("Dismiss what’s new")
+        XCTAssertFalse(ui.has("What’s New in ClackClock 1.4.0"))
+    }
+
+    func testNotesWithoutAListStillShow() {
+        XCTAssertEqual(WhatsNew.lines(inHTML: "<p>One.</p><p>Two.</p>").map(\.text), ["One.", "Two."])
+        XCTAssertEqual(WhatsNew.lines(inHTML: "Just text").map(\.text), ["Just text"])
+        XCTAssertEqual(WhatsNew.lines(inHTML: ""), [])
+    }
+
+    func testAnUpdateWaitsForAStopwatchInUse() {
+        let stopwatch = Stopwatch()
+        XCTAssertFalse(stopwatch.isInUse)
+        stopwatch.start()
+        XCTAssertTrue(stopwatch.isInUse)
+        Thread.sleep(forTimeInterval: 0.02)
+        stopwatch.stop()
+        XCTAssertTrue(stopwatch.isInUse, "a paused time would be lost")
+        stopwatch.reset()
+        XCTAssertFalse(stopwatch.isInUse)
+    }
+}
+
 @MainActor
 final class HostedView<Content: View> {
     let window: NSWindow

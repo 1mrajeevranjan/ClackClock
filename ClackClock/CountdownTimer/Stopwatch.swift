@@ -23,6 +23,9 @@ final class Stopwatch: ObservableObject {
     private var accumulated: TimeInterval = 0
     private var isDisplayActive = true
 
+    /// Running, or paused with a time on it.
+    var isInUse: Bool { isRunning || accumulated > 0 }
+
     func setDisplayActive(_ active: Bool) {
         guard active != isDisplayActive else { return }
         isDisplayActive = active
