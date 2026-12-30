@@ -14,8 +14,8 @@ settings:
     # Info.plist's $(MARKETING_VERSION)/$(CURRENT_PROJECT_VERSION). Keep the two
     # the same: the website publishes the marketing version and Sparkle
     # compares it with the build number.
-    MARKETING_VERSION: "1.3.1"
-    CURRENT_PROJECT_VERSION: "1.3.1"
+    MARKETING_VERSION: "1.4.1"
+    CURRENT_PROJECT_VERSION: "1.4.1"
     DEVELOPMENT_TEAM: SG8NYPLMNY
     # Xcode 27's recommended settings.
     DEAD_CODE_STRIPPING: YES

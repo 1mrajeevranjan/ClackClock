@@ -103,6 +103,7 @@ struct MissedRemindersView: View {
 /// Today" list but with a Dismiss button on each row.
 struct MissedReminderBanner: View {
     let reminders: [Reminder]
+    var maxListHeight: CGFloat = 140
     let onDismiss: (Reminder) -> Void
 
     var body: some View {
@@ -119,7 +120,7 @@ struct MissedReminderBanner: View {
                     }
                 }
             }
-            .scrolls(above: 140)
+            .scrolls(above: maxListHeight)
         }
         .modifier(ReminderBannerSurface(tint: .red))
     }

@@ -103,7 +103,9 @@ final class InteractionStressTests: XCTestCase {
             XCTAssertFalse(settings.floatAcrossScreen)
             settings.addWorldClock(timezoneID: zones[index % zones.count])
             if let clock = settings.worldClocks.first {
-                settings.worldClocks[0].display = WorldClockDisplay.allCases[index % WorldClockDisplay.allCases.count]
+                settings.worldClocks[0].showsInPopover = index & 1 == 0
+                settings.worldClocks[0].showsInMenuBar = index & 2 == 0
+                settings.worldClocks[0].showsAsWidget = index & 4 == 0
                 settings.worldClocks[0].customLabel = "City \(index) 🌏"
                 if index % 3 == 0 { settings.removeWorldClock(id: clock.id) }
             }

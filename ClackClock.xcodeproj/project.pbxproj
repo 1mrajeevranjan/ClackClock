@@ -88,6 +88,7 @@
 		C0DE00000000000000000B01 /* Updates.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE00000000000000000A01 /* Updates.swift */; };
 		C0DE00000000000000000B02 /* WhatsNewBanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE00000000000000000A02 /* WhatsNewBanner.swift */; };
 		C0DE00000000000000000B03 /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = C0DE00000000000000000D01 /* Sparkle */; };
+		C0DE00000000000000000B04 /* PopoverWorldClocks.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE00000000000000000A04 /* PopoverWorldClocks.swift */; };
 		C1A76CA33D0502FA1BC22EE2 /* Stopwatch.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE609AE7BE655EB95F682B15 /* Stopwatch.swift */; };
 		C27989E4D56F3C1F895933C2 /* ARCADE_I.TTF in Resources */ = {isa = PBXBuildFile; fileRef = 3FB503F2C00447998CE9B964 /* ARCADE_I.TTF */; };
 		C5083C7E656D3C9560648E8C /* BLADRMF_.TTF in Resources */ = {isa = PBXBuildFile; fileRef = 0E117D2F03E67315469660FF /* BLADRMF_.TTF */; };
@@ -214,6 +215,7 @@
 		C06084734E029366FEB096F0 /* SoundPopUpPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoundPopUpPicker.swift; sourceTree = "<group>"; };
 		C0DE00000000000000000A01 /* Updates.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Updates.swift; sourceTree = "<group>"; };
 		C0DE00000000000000000A02 /* WhatsNewBanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhatsNewBanner.swift; sourceTree = "<group>"; };
+		C0DE00000000000000000A04 /* PopoverWorldClocks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PopoverWorldClocks.swift; sourceTree = "<group>"; };
 		C30E99A660838F24945EC2D7 /* DigitDelta.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DigitDelta.swift; sourceTree = "<group>"; };
 		C379C726B35E237B714820E2 /* StopwatchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StopwatchView.swift; sourceTree = "<group>"; };
 		C88F2E69960F857AB0E9EAC9 /* Sportfield Varsity-Italic.otf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Sportfield Varsity-Italic.otf"; sourceTree = "<group>"; };
@@ -566,6 +568,7 @@
 				094E163BB7CB567BC1B3A465 /* PopoverAppearance.swift */,
 				59B6DCDDF6293EC3E696DC70 /* PopoverClockView.swift */,
 				8120A372AECC369C299E66B9 /* VibrantHostingController.swift */,
+				C0DE00000000000000000A04 /* PopoverWorldClocks.swift */,
 				C0DE00000000000000000A02 /* WhatsNewBanner.swift */,
 			);
 			path = Popover;
@@ -746,6 +749,7 @@
 			files = (
 				D01F63A2084AFC06A8CF2DB9 /* AddReminderView.swift in Sources */,
 				E0828FDD412DE4BB523D2D5F /* AppDelegate.swift in Sources */,
+				C0DE00000000000000000B04 /* PopoverWorldClocks.swift in Sources */,
 				C0DE00000000000000000B02 /* WhatsNewBanner.swift in Sources */,
 				C0DE00000000000000000B01 /* Updates.swift in Sources */,
 				89365C504E7F7D7AA8695F11 /* AppSettings.swift in Sources */,
@@ -823,7 +827,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 1.3.1;
+				CURRENT_PROJECT_VERSION = 1.4.1;
 				ENABLE_HARDENED_RUNTIME = YES;
 				INFOPLIST_FILE = ClackClock/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = ClackClock;
@@ -832,7 +836,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 1.3.1;
+				MARKETING_VERSION = 1.4.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.rajeevranjan.clackclock;
 				SDKROOT = macosx;
 			};
@@ -849,7 +853,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 1.3.1;
+				CURRENT_PROJECT_VERSION = 1.4.1;
 				ENABLE_HARDENED_RUNTIME = YES;
 				INFOPLIST_FILE = ClackClock/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = ClackClock;
@@ -858,7 +862,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 1.3.1;
+				MARKETING_VERSION = 1.4.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.rajeevranjan.clackclock;
 				SDKROOT = macosx;
 			};

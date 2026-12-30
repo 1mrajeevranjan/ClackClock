@@ -123,42 +123,6 @@ enum MeridiemStyle: String, CaseIterable, Identifiable {
     }
 }
 
-/// Where a world clock appears — UI-only grouping over
-/// `WorldClock.showsInMenuBar`/`showsAsWidget` so the settings screen offers
-/// one choice instead of two toggles whose four combinations (both off, only
-/// one on, both on) weren't obviously distinct controls.
-enum WorldClockDisplay: String, CaseIterable, Identifiable {
-    case off, menuBar, widget, both
-
-    var id: String { rawValue }
-
-    /// Kept short on purpose. A SwiftUI segmented `Picker` sizes itself to its
-    /// labels and will not compress them, so "Desktop Widget" pushed the whole
-    /// control wider than the settings window and clipped "Both" off the right
-    /// edge. "Widget" is unambiguous next to "Menu Bar" under a
-    /// "Show in" label.
-    var label: String {
-        switch self {
-        case .off: return "Off"
-        case .menuBar: return "Menu Bar"
-        case .widget: return "Widget"
-        case .both: return "Both"
-        }
-    }
-
-    var showsInMenuBar: Bool { self == .menuBar || self == .both }
-    var showsAsWidget: Bool { self == .widget || self == .both }
-
-    init(showsInMenuBar: Bool, showsAsWidget: Bool) {
-        switch (showsInMenuBar, showsAsWidget) {
-        case (false, false): self = .off
-        case (true, false): self = .menuBar
-        case (false, true): self = .widget
-        case (true, true): self = .both
-        }
-    }
-}
-
 enum WidgetColorStyle: String, CaseIterable, Identifiable {
     case full, monochrome
 
@@ -314,8 +278,8 @@ final class AppSettings: ObservableObject {
 
     var canAddWorldClock: Bool { worldClocks.count < WorldClock.maxCount }
 
-    /// Adds a clock for `timezoneID`, shown in the menu bar by default so it's
-    /// immediately visible; no-op at the limit.
+    /// Adds a clock for `timezoneID`, shown in the popover and the menu bar by
+    /// default so it's immediately visible; no-op at the limit.
     func addWorldClock(timezoneID: String = "UTC") {
         guard canAddWorldClock else { return }
         worldClocks.append(WorldClock(timezoneID: timezoneID, timeFormat: timeFormat))

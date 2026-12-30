@@ -154,11 +154,18 @@ struct PopoverClockView: View {
     }
 
     private var calendarContent: some View {
-        VStack(spacing: 18) {
+        let worldClocks = settings.worldClocks.filter(\.showsInPopover).count
+        // Reminder lists give up height to world clocks; five clocks over a full
+        // list would push Add Reminder off the bottom of a laptop screen.
+        let listHeight = 140 - 16 * CGFloat(worldClocks)
+        return VStack(spacing: 18) {
             PopoverClockHeader(timeProvider: timeProvider, settings: settings, presentation: presentation)
+            if worldClocks > 0 {
+                PopoverWorldClocks(timeProvider: timeProvider, settings: settings, presentation: presentation)
+            }
             let missed = reminderNotifications.missedReminders
             if !missed.isEmpty {
-                MissedReminderBanner(reminders: missed) { reminder in
+                MissedReminderBanner(reminders: missed, maxListHeight: listHeight) { reminder in
                     reminderNotifications.handleResponse(actionIdentifier: ReminderNotifications.dismissActionIdentifier,
                                                          requestIdentifier: ReminderNotifications.identifier(for: reminder.id))
                 }
@@ -166,7 +173,7 @@ struct PopoverClockView: View {
             let dueToday = reminderStore.dueTodayUnacknowledged.filter { !reminderNotifications.missedIDs.contains($0.id) }
                 .sorted { $0.date < $1.date }
             if !dueToday.isEmpty {
-                DueReminderBanner(reminders: dueToday) {
+                DueReminderBanner(reminders: dueToday, maxListHeight: listHeight) {
                     reminderStore.acknowledge($0)
                 }
             }

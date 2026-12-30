@@ -81,6 +81,7 @@ final class AppSettingsTests: XCTestCase {
         first.worldClocks[0].customLabel = "HQ"
         first.worldClocks[0].widgetSize = .triple
         first.worldClocks[0].timeFormat = .twentyFourHour
+        first.worldClocks[0].showsInPopover = false
         first.timeFormat = .twentyFourHour
         first.reminderSound = .byID("Glass.aiff")
         first.cardTint = .blue
@@ -96,14 +97,43 @@ final class AppSettingsTests: XCTestCase {
         XCTAssertEqual(second.reminderSound.id, "Glass.aiff")
     }
 
-    func testWorldClockDisplayRoundTripsAllFourStates() {
-        var clock = WorldClock(timezoneID: "UTC")
-        for display in WorldClockDisplay.allCases {
-            clock.display = display
-            XCTAssertEqual(clock.display, display, "round-trip failed for \(display)")
-            XCTAssertEqual(clock.showsInMenuBar, display.showsInMenuBar)
-            XCTAssertEqual(clock.showsAsWidget, display.showsAsWidget)
+    func testANewWorldClockShowsInThePopover() {
+        let settings = AppSettings(defaults: defaults)
+        settings.addWorldClock(timezoneID: "Asia/Tokyo")
+        XCTAssertTrue(settings.worldClocks[0].showsInPopover)
+    }
+
+    /// Clocks saved by 1.3.1 and earlier have no popover key. Failing to read
+    /// one would drop every clock the user had added.
+    func testWorldClocksSavedBeforeThePopoverOptionSurviveAnUpdate() throws {
+        func saved(_ zone: String, menuBar: Bool, widget: Bool) -> String {
+            """
+            {"id":"\(UUID().uuidString)","timezoneID":"\(zone)","customLabel":"HQ","showsInMenuBar":\(menuBar),\
+            "showsAsWidget":\(widget),"widgetSize":"\(OverlaySize.double.rawValue)","timeFormat":"\(TimeFormat.twentyFourHour.rawValue)"}
+            """
         }
+        let json = "[" + [saved("Asia/Tokyo", menuBar: true, widget: false), saved("Europe/Paris", menuBar: false, widget: true),
+                          saved("UTC", menuBar: false, widget: false)].joined(separator: ",") + "]"
+        defaults.set(Data(json.utf8), forKey: "worldClocks")
+
+        let clocks = AppSettings(defaults: defaults).worldClocks
+        XCTAssertEqual(clocks.map(\.timezoneID), ["Asia/Tokyo", "Europe/Paris", "UTC"])
+        XCTAssertEqual(clocks.map(\.showsInMenuBar), [true, false, false])
+        XCTAssertEqual(clocks.map(\.showsAsWidget), [false, true, false])
+        XCTAssertEqual(clocks.map(\.showsInPopover), [true, true, false], "A clock switched off everywhere stays off")
+        XCTAssertEqual(clocks.first?.customLabel, "HQ")
+        XCTAssertEqual(clocks.first?.widgetSize, .double)
+        XCTAssertEqual(clocks.first?.timeFormat, .twentyFourHour)
+    }
+
+    func testWorldClockNamesTheWeekdayOnlyWhenItDiffersFromHere() throws {
+        let kolkata = try XCTUnwrap(TimeZone(identifier: "Asia/Kolkata"))
+        let tokyo = try XCTUnwrap(TimeZone(identifier: "Asia/Tokyo"))
+        let lateTuesday = Date(timeIntervalSince1970: 1_798_567_980) // 29 Dec 2026, 23:43 in Kolkata
+        XCTAssertEqual(WorldClock.weekday(in: tokyo, at: lateTuesday, local: kolkata),
+                       lateTuesday.addingTimeInterval(86_400).formatted(.dateTime.weekday(.wide)))
+        XCTAssertNil(WorldClock.weekday(in: tokyo, at: lateTuesday.addingTimeInterval(-43_200), local: kolkata))
+        XCTAssertNil(WorldClock.weekday(in: kolkata, at: lateTuesday, local: kolkata))
     }
 
     func testWorldClocksAreCappedAtFive() {

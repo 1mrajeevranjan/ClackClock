@@ -53,7 +53,7 @@ Every character (digits, weekday, date, AM/PM) is a real rasterised flip card wi
   - It blurs a capture of your wallpaper instead of relying on `NSVisualEffectView` alone.
   - It follows macOS's *Dim widgets on desktop* setting, in step with the widgets beside it.
 - **Reminders that ring on time.** ClackClock shows its own notification-style banner the second a reminder is due, and loops your chosen alert sound until you act on it.
-- **World clocks.** Up to five other time zones, each as a menu bar item, a desktop widget, or both.
+- **World clocks.** Up to five other time zones, each in the popover, as a menu bar item, as a desktop widget, or any mix.
 - **Built for macOS.** Agent app (no Dock icon), Liquid Glass controls on macOS 26, full Reduce Motion, Reduce Transparency and VoiceOver support.
 
 ## Features
@@ -89,7 +89,9 @@ Every character (digits, weekday, date, AM/PM) is a real rasterised flip card wi
 ### World clocks
 
 - Up to 5 additional time zones.
-- Each can have an optional name and can show in the menu bar (for example `TOKYO 07:22 PM`), as its own desktop widget, or both.
+- Each can have an optional name.
+- **Show in pop-up** (on for a new clock) lists it in the popover between the local time and the calendar, with the weekday when it's a different day there.
+- **Show in menu bar** gives it its own item (for example `TOKYO 07:22 PM`); **Show as widget** puts it on the desktop.
 - Each widget has its own size and 12/24-hour format.
 
 ### Reminders

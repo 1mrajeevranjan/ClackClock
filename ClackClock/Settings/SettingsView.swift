@@ -244,7 +244,7 @@ struct SettingsView: View {
                 ContentUnavailableView {
                     Label("No World Clocks", systemImage: "globe")
                 } description: {
-                    Text("Add a city to see its time in your menu bar or on your desktop.")
+                    Text("Add a city to see its time below yours, in your menu bar or on your desktop.")
                 } actions: {
                     addClockButton
                 }

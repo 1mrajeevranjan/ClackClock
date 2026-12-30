@@ -56,13 +56,16 @@ struct WorldClockCard: View {
                     .help("Leave empty to use the city name")
             }
             Divider()
-            SettingsRow("Show in") {
-                Picker("Show in", selection: $clock.display) {
-                    ForEach(WorldClockDisplay.allCases) { Text($0.label).tag($0) }
-                }
-                .pickerStyle(.segmented)
+            SettingsRow("Show in pop-up", detail: "Below your local time when you click the menu bar clock.") {
+                Toggle("Show in pop-up", isOn: $clock.showsInPopover).fixedSize()
             }
-
+            SettingsRow("Show in menu bar") {
+                Toggle("Show in menu bar", isOn: $clock.showsInMenuBar).fixedSize()
+            }
+            SettingsRow("Show as widget") {
+                Toggle("Show as widget", isOn: $clock.showsAsWidget).fixedSize()
+            }
+            Divider()
             SettingsRow("Size") {
                 Picker("Size", selection: $clock.widgetSize) {
                     ForEach(OverlaySize.allCases) { Text($0.label).tag($0) }

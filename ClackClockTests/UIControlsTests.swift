@@ -178,6 +178,30 @@ final class UIControlsTests: XCTestCase {
         XCTAssertTrue(notifications.missedIDs.isEmpty)
     }
 
+    /// World clocks sit between the local time and the calendar, in the order they were added.
+    func testPopoverListsItsWorldClocksUnderTheLocalTime() throws {
+        let zones = ["Asia/Tokyo", "Europe/Paris", "America/New_York", "UTC", "Asia/Kolkata"]
+        zones.forEach { settings.addWorldClock(timezoneID: $0) }
+        settings.worldClocks[1].showsInPopover = false
+        let (ui, _) = popover()
+        func listed() -> [String] {
+            ui.elements().map(\.label).filter { label in settings.worldClocks.contains { label.hasPrefix("\($0.displayName): ") } }
+                .map { String($0.prefix { $0 != ":" }) }
+        }
+        XCTAssertEqual(listed(), ["Tokyo", "New York", "UTC", "Kolkata"], ui.dump())
+        let labels = ui.elements().map(\.label)
+        let last = try XCTUnwrap(labels.lastIndex { $0.hasPrefix("Kolkata: ") })
+        XCTAssertLessThan(last, try XCTUnwrap(labels.firstIndex(of: "Next month")))
+
+        settings.worldClocks[1].showsInPopover = true
+        ui.settle()
+        XCTAssertEqual(listed(), ["Tokyo", "Paris", "New York", "UTC", "Kolkata"])
+
+        for index in settings.worldClocks.indices { settings.worldClocks[index].showsInPopover = false }
+        ui.settle()
+        XCTAssertEqual(listed(), [])
+    }
+
     func testPopoverTabsSwitchTools() throws {
         let (ui, presentation) = popover()
         try ui.press("Timer")
@@ -476,10 +500,16 @@ final class UIControlsTests: XCTestCase {
         try ui.press("World Clocks")
         XCTAssertTrue(ui.has("1 of \(WorldClock.maxCount) clocks"))
 
-        for display in WorldClockDisplay.allCases {
-            try ui.press(display.label)
-            XCTAssertEqual(settings.worldClocks.first?.display, display)
+        XCTAssertFalse(try ui.element("Size").isEnabled, "Only a widget has a size")
+        for (label, shows) in [("Show in pop-up", \WorldClock.showsInPopover), ("Show in menu bar", \.showsInMenuBar),
+                               ("Show as widget", \.showsAsWidget)] {
+            let before = settings.worldClocks[0]
+            try ui.press(label)
+            var expected = before
+            expected[keyPath: shows].toggle()
+            XCTAssertEqual(settings.worldClocks[0], expected, "\(label) changes only itself")
         }
+        XCTAssertTrue(try ui.element("Size").isEnabled)
         try ui.type("HQ", intoFieldWithPlaceholder: "Tokyo")
         XCTAssertEqual(settings.worldClocks.first?.customLabel, "HQ")
 

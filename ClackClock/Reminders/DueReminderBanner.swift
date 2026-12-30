@@ -5,6 +5,7 @@ import SwiftUI
 struct DueReminderBanner: View {
     let reminders: [Reminder]
     var now = Date()
+    var maxListHeight: CGFloat = 140
     let onAcknowledge: (Reminder) -> Void
 
     /// Red is for what's overdue; something due tonight is only coming up.
@@ -24,7 +25,7 @@ struct DueReminderBanner: View {
                     }
                 }
             }
-            .scrolls(above: 140)
+            .scrolls(above: maxListHeight)
         }
         .modifier(ReminderBannerSurface(tint: tint))
     }

@@ -67,8 +67,9 @@ struct SplitFlapDigit: View {
     /// bottom halves' baked-in slivers (see `DigitFaceRenderer.render`).
     /// Proportional to the card so the split between the two leaves stays a
     /// thin but clearly visible line at 2×/3× sizes, where a fixed 2.8pt all
-    /// but vanished; floored so the smallest cards keep a readable seam.
-    private var hingeThickness: CGFloat { compact ? 1.2 : max(2.4, cardSize.height * 0.024) }
+    /// but vanished; floored so small cards keep a readable seam, except on
+    /// the tiniest, where that floor covered enough of a "3" to read as an "8".
+    private var hingeThickness: CGFloat { compact ? 1.2 : max(min(2.4, cardSize.height * 0.05), cardSize.height * 0.024) }
 
     private var cardShape: UnevenRoundedRectangle {
         UnevenRoundedRectangle(
