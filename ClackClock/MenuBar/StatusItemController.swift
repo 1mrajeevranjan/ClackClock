@@ -21,7 +21,7 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
 
     @MainActor
     init(timeProvider: TimeProvider, settings: AppSettings, reminderStore: ReminderStore, notifications: ReminderNotifications,
-         timerModel: CountdownTimer, stopwatch: Stopwatch, onOpenSettings: @escaping () -> Void) {
+         timerModel: CountdownTimer, stopwatch: Stopwatch, whatsNew: WhatsNew? = nil, onOpenSettings: @escaping () -> Void) {
         self.timeProvider = timeProvider
         self.settings = settings
         self.notifications = notifications
@@ -44,7 +44,11 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
         popover.delegate = self
         popover.contentViewController = VibrantHostingController(
             rootView: PopoverClockView(timeProvider: timeProvider, settings: settings, reminderStore: reminderStore, reminderNotifications: notifications,
-                                       timerModel: timerModel, stopwatch: stopwatch, presentation: popoverPresentation),
+                                       timerModel: timerModel, stopwatch: stopwatch, presentation: popoverPresentation,
+                                       whatsNew: whatsNew, openSettings: { [weak self] in
+                                           self?.popover.performClose(nil)
+                                           self?.onOpenSettings()
+                                       }),
             settings: settings
         )
 
@@ -173,9 +177,9 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
 
         menu.addItem(.separator())
 
-        let quitItem = menu.addItem(withTitle: "Quit", action: #selector(quit), keyEquivalent: "q")
+        let quitItem = menu.addItem(withTitle: "Quit ClackClock", action: #selector(quit), keyEquivalent: "q")
         quitItem.target = self
-        quitItem.attributedTitle = Self.iconTitle("Quit", symbol: "power")
+        quitItem.attributedTitle = Self.iconTitle("Quit ClackClock", symbol: "power")
         // popUp(positioning:at:in:) shows a one-off context menu without
         // assigning statusItem.menu, which would otherwise permanently
         // override left-click (popover) behavior.
@@ -207,7 +211,7 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
                 menuItem.attributedTitle = attributed
             }
         }
-        item("About", symbol: "info.circle", action: #selector(showAbout))
+        item("About ClackClock", symbol: "info.circle", action: #selector(showAbout))
         item("Support & Feedback", symbol: "bubble.left", action: #selector(openSupport))
         submenu.addItem(.separator())
         item("Tips", symbol: "lightbulb", action: #selector(showTips))
@@ -264,25 +268,27 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
 
     @objc private func showTips() {
         showHelp(title: "ClackClock Tips", text: """
-        Click the menu bar clock to open Calendar, Timer, and Stopwatch. Right-click it for Settings and Quit.
+        Click the menu bar clock to open Calendar, Timer, and Stopwatch. The gear opens Settings; right-click the clock to quit.
 
-        In the calendar, click the month and year to browse months, then years. Click empty space to go back one level. Double-click a day, or select it and press ⌘N, to add a reminder.
+        In the calendar, click the month and year to browse months, then years. Arrow keys move the selected day and ⌘T returns to today. Double-click a day, or select it and press ⌘N, to add a reminder.
 
-        Scroll a timer column, or click it and use ↑ / ↓, to adjust the duration. Space pauses or resumes an active timer or stopwatch; ⌘R resets it. Use ⌘1–⌘3 to switch tools.
+        Scroll a timer column, or click it and type a number or use ↑ / ↓. Space pauses or resumes an active timer or stopwatch; ⌘L records a lap and ⌘R resets. Use ⌘1–⌘3 to switch tools.
 
-        Drag a desktop widget to move it. Right-click a widget to open Settings or hide it.
+        Drag a desktop widget to move it. Right-click a widget to open Settings or hide it. With Fill screen on, clicks go straight to your desktop.
         """)
     }
 
     @objc private func showFAQ() {
         showHelp(title: "ClackClock FAQ", text: """
-        Where are Settings? Right-click the menu bar clock and choose Settings…
+        Where are Settings? Click the menu bar clock, then the gear. Right-clicking the clock and choosing Settings… works too.
 
         Why is a widget hidden? Desktop widgets sit beneath other app windows. Show the desktop to reveal them.
 
         Why is the glass softer? Stronger wallpaper diffusion needs Screen Recording permission. The clock still works with system vibrancy when permission is unavailable.
 
         How do reminder sounds work? At a reminder's time ClackClock plays the sound chosen in General settings on a loop. Click Dismiss on the notification to stop it and delete the reminder; clicking the notification itself only silences it. To keep reminders on screen until dismissed, set ClackClock's Alert Style to Persistent in System Settings › Notifications.
+
+        How does ClackClock update? By itself: new versions from mishorastudio.com are installed in the background once no timer, stopwatch or window is in use. The popover then lists what’s new.
 
         Do timers continue when the popover closes? Yes. Reopening immediately shows the current time without keeping hidden display animations running.
         """)

@@ -238,6 +238,10 @@ final class OverlayWindowController {
             }
             hasWidgetPosition = false
             window.isMovableByWindowBackground = false
+            // The window covers the whole desktop, so it must not catch the mouse:
+            // icons, right-click, drag-select, file drops and click-to-reveal all
+            // belong to Finder. Settings and missed reminders stay in the menu bar.
+            window.ignoresMouseEvents = true
             window.hasShadow = false
             // `visibleFrame`, not `frame`: the full frame runs under the menu
             // bar and the Dock, so the clear window swallowed clicks on the
@@ -258,6 +262,7 @@ final class OverlayWindowController {
             return
         }
         window.isMovableByWindowBackground = true
+        window.ignoresMouseEvents = false
         // The native window shadow follows the window's rectangular
         // backing bounds, not the rounded-rect SwiftUI content clipped
         // inside it — with the glass panel now opaque enough to matter,

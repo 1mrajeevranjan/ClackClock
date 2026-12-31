@@ -77,6 +77,21 @@ struct CalendarNavigation {
         displayedMonth = date
     }
 
+    /// Arrow keys move the selection by day or week, turning the page at a month's edge.
+    mutating func moveSelection(byDays days: Int) {
+        guard level == .days, let date = calendar.date(byAdding: .day, value: days, to: selectedDate),
+              let month = calendar.dateInterval(of: .month, for: date)?.start,
+              (1...9999).contains(calendar.component(.year, from: date)),
+              calendar.component(.era, from: date) == calendar.component(.era, from: displayedMonth) else { return }
+        selectedDate = date
+        displayedMonth = month
+    }
+
+    func isShowing(_ today: Date) -> Bool {
+        level == .days && calendar.isDate(selectedDate, inSameDayAs: today)
+            && calendar.isDate(displayedMonth, equalTo: today, toGranularity: .month)
+    }
+
     mutating func chooseYear(_ year: Int) {
         guard (1...9999).contains(year) else { return }
         var components = calendar.dateComponents([.era, .month], from: displayedMonth)
@@ -107,6 +122,7 @@ struct CalendarMonthView: View {
     @State private var hoveredCell: Date?
     @State private var hoverTask: Task<Void, Never>?
     @State private var presentationID = 0
+    @FocusState private var gridFocused: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var calendar: Calendar { navigation.calendar }
@@ -147,21 +163,24 @@ struct CalendarMonthView: View {
                 }
                 if navigation.level == .days {
                     Divider()
+                    selectedDayReminders
                     HStack {
-                        Text(navigation.selectedDate, format: .dateTime.month(.abbreviated).day())
-                            .font(.caption)
+                        Text(navigation.selectedDate, format: .dateTime.weekday(.abbreviated).month(.abbreviated).day())
+                            .font(.callout)
                             .foregroundStyle(.secondary)
                         Spacer()
-                        Button { addingReminderFor = navigation.selectedDate } label: {
+                        Button { addReminder(for: navigation.selectedDate) } label: {
                             Label("Add Reminder", systemImage: "plus")
                         }
                         .popoverActionButton(prominent: true)
                         .controlSize(.large)
                         .buttonBorderShape(.capsule)
-                        .tint(.blue)
+                        .tint(.accentColor)
                         .environment(\.controlActiveState, .active)
                         .keyboardShortcut("n", modifiers: .command)
-                        .help("Add reminder for the selected date (⌘N)")
+                        .disabled(isPast(navigation.selectedDate))
+                        .help(isPast(navigation.selectedDate) ? "Reminders can’t be set for a day that has passed"
+                              : "Add reminder for the selected date (⌘N)")
                     }
                 }
             }
@@ -170,6 +189,9 @@ struct CalendarMonthView: View {
         .onChange(of: navigation.displayedMonth) { _, _ in clearHover(); presentationID += 1 }
         .onChange(of: navigation.level) { _, _ in clearHover(); presentationID += 1 }
         .onChange(of: addingReminderFor) { _, _ in presentationID += 1 }
+        .onAppear { gridFocused = true }
+        .onChange(of: isVisible) { _, visible in if visible { gridFocused = true } }
+        .onChange(of: addingReminderFor) { _, date in if date == nil { gridFocused = true } }
         .onDisappear(perform: clearHover)
         .accessibilityActions {
             if navigation.level != .days {
@@ -180,23 +202,50 @@ struct CalendarMonthView: View {
         }
     }
 
-    private var navigationHeader: some View {
-        HStack(spacing: 12) {
-            CalendarNavButton(systemName: "chevron.left", label: "Previous \(pageUnit)", shortcut: .leftArrow) {
-                navigation.page(by: -1)
+    /// The selected day's reminders, each removable. Today's are already
+    /// listed under Due Today; any other day's could be seen only by hovering
+    /// and couldn't be deleted at all until they rang.
+    @ViewBuilder
+    private var selectedDayReminders: some View {
+        let reminders = calendar.isDate(navigation.selectedDate, inSameDayAs: today) ? []
+            : reminderStore.reminders(on: navigation.selectedDate).sorted { $0.date < $1.date }
+        if !reminders.isEmpty {
+            VStack(alignment: .leading, spacing: 4) {
+                ForEach(reminders) { reminder in
+                    HStack(spacing: 8) {
+                        // Relative to its own day: the date is already named below.
+                        ReminderLine(reminder: reminder, now: reminder.date)
+                        Button { reminderStore.remove(reminder) } label: {
+                            Image(systemName: "trash")
+                                .font(.system(size: 12))
+                                .foregroundStyle(.secondary)
+                                .frame(width: 24, height: 24)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(PopoverPressStyle())
+                        .help("Delete reminder")
+                        .accessibilityLabel("Delete \(reminder.title)")
+                    }
+                }
             }
-            .disabled(navigation.pageTarget(by: -1) == nil)
-            Spacer(minLength: 0)
+            .scrolls(above: 116)
+        }
+    }
+
+    private func isPast(_ date: Date) -> Bool { date < calendar.startOfDay(for: today) }
+
+    private func addReminder(for date: Date) {
+        guard !isPast(date) else { return }
+        addingReminderFor = date
+    }
+
+    private var navigationHeader: some View {
+        HStack(spacing: 6) {
             Group {
                 if navigation.level == .years {
                     Text(title)
                 } else {
-                    Button { navigation.showLargerRange() } label: {
-                        Text(title)
-                            .frame(height: 32)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
+                    CalendarTitleButton(title: title) { navigation.showLargerRange() }
                     .accessibilityLabel(title)
                     .accessibilityHint(navigation.level == .days ? "Show months" : "Show years")
                     .help(navigation.level == .days ? "Choose a month; click again to choose a year" : "Choose a year")
@@ -205,8 +254,18 @@ struct CalendarMonthView: View {
             .font(.headline)
             .monospacedDigit()
             .foregroundStyle(.primary)
-            .frame(height: 32)
+            .frame(height: 28)
             Spacer(minLength: 0)
+            CalendarNavButton(systemName: "chevron.left", label: "Previous \(pageUnit)", shortcut: .leftArrow) {
+                navigation.page(by: -1)
+            }
+            .disabled(navigation.pageTarget(by: -1) == nil)
+            Button("Today") { navigation = CalendarNavigation(date: today, calendar: calendar) }
+                .popoverActionButton()
+                .buttonBorderShape(.capsule)
+                .keyboardShortcut("t", modifiers: .command)
+                .disabled(navigation.isShowing(today))
+                .help("Go to today (⌘T)")
             CalendarNavButton(systemName: "chevron.right", label: "Next \(pageUnit)", shortcut: .rightArrow) {
                 navigation.page(by: 1)
             }
@@ -240,7 +299,7 @@ struct CalendarMonthView: View {
         let symbols = calendar.veryShortStandaloneWeekdaySymbols
         let first = calendar.firstWeekday - 1
         let weekdays = Array(symbols[first...] + symbols[..<first])
-        return Grid(horizontalSpacing: 0, verticalSpacing: Self.rowSpacing) {
+        let days = Grid(horizontalSpacing: 0, verticalSpacing: Self.rowSpacing) {
             GridRow {
                 ForEach(Array(weekdays.enumerated()), id: \.offset) { column, symbol in
                     Text(symbol)
@@ -258,6 +317,18 @@ struct CalendarMonthView: View {
                 }
             }
         }
+        // Room for the last week's reminder dots, which sit below their day.
+        .padding(.bottom, 4)
+        return days
+            .focusable()
+            .focused($gridFocused)
+            .focusEffectDisabled()
+            .onKeyPress(keys: [.leftArrow, .rightArrow, .upArrow, .downArrow]) { press in
+                guard press.modifiers.isDisjoint(with: [.command, .option, .control, .shift]) else { return .ignored }
+                let steps: [KeyEquivalent: Int] = [.leftArrow: -1, .rightArrow: 1, .upArrow: -7, .downArrow: 7]
+                navigation.moveSelection(byDays: steps[press.key] ?? 0)
+                return .handled
+            }
         .overlay(alignment: .top) {
             if let hoveredDate {
                 let reminders = reminderStore.reminders(on: hoveredDate)
@@ -284,7 +355,7 @@ struct CalendarMonthView: View {
                 Text("\(calendar.component(.day, from: date))")
                     .font(.callout.weight(isSelected || isToday ? .semibold : .regular))
                     .monospacedDigit()
-                    .foregroundStyle(isSelected ? Color.white : (isToday ? .blue : (column == sundayColumn ? .red : .primary)))
+                    .foregroundStyle(isSelected ? Color.white : (isToday ? .accentColor : (column == sundayColumn ? .red : .primary)))
                     .frame(width: Self.daySize, height: Self.daySize)
                     .background(isSelected ? Color.accentColor : Color.primary.opacity(hoveredCell == date ? 0.08 : 0), in: Circle())
                     .overlay(alignment: .bottom) {
@@ -297,11 +368,11 @@ struct CalendarMonthView: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(PopoverPressStyle())
-            .simultaneousGesture(TapGesture(count: 2).onEnded { addingReminderFor = date })
-            .contextMenu { Button("Add Reminder…") { addingReminderFor = date } }
+            .simultaneousGesture(TapGesture(count: 2).onEnded { addReminder(for: date) })
+            .contextMenu { Button("Add Reminder…") { addReminder(for: date) }.disabled(isPast(date)) }
             .accessibilityLabel(accessibilityLabel(for: date, reminderCount: reminders.count))
             .accessibilityAddTraits(isSelected ? [.isSelected] : [])
-            .accessibilityAction(named: "Add Reminder") { addingReminderFor = date }
+            .accessibilityAction(named: "Add Reminder") { addReminder(for: date) }
             .onHover { hovering in
                 hoveredCell = hovering ? date : (hoveredCell == date ? nil : hoveredCell)
                 hoverTask?.cancel()
@@ -329,7 +400,7 @@ struct CalendarMonthView: View {
     private func accessibilityLabel(for date: Date, reminderCount: Int) -> String {
         var parts = [date.formatted(date: .complete, time: .omitted)]
         if calendar.isDate(date, inSameDayAs: today) { parts.append("today") }
-        if reminderCount > 0 { parts.append("\(reminderCount) reminders") }
+        if reminderCount > 0 { parts.append(reminderCount == 1 ? "1 reminder" : "\(reminderCount) reminders") }
         return parts.joined(separator: ", ")
     }
 }
@@ -339,21 +410,38 @@ private struct CalendarNavButton: View {
     let label: String
     let shortcut: KeyEquivalent
     let action: () -> Void
+
+    var body: some View {
+        PopoverIconButton(systemName: systemName, action: action)
+            .keyboardShortcut(shortcut, modifiers: .command)
+            .help("\(label) (⌘\(shortcut == .leftArrow ? "←" : "→"))")
+            .accessibilityLabel(label)
+    }
+}
+
+/// The month or year title, with a chevron and hover fill to show it opens the wider range.
+private struct CalendarTitleButton: View {
+    let title: String
+    let action: () -> Void
     @State private var isHovered = false
 
     var body: some View {
         Button(action: action) {
-            Image(systemName: systemName)
-                .font(.system(size: 12, weight: .semibold))
-                .frame(width: 32, height: 32)
-                .modifier(PopoverControlSurface(tint: Color.primary.opacity(isHovered ? 0.06 : 0), cornerRadius: 16))
-                .contentShape(Circle())
+            HStack(spacing: 5) {
+                Text(title)
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 9, weight: .bold))
+                    .foregroundStyle(.secondary)
+            }
+            .padding(.horizontal, 8)
+            .frame(height: 28)
+            .background(Color.primary.opacity(isHovered ? 0.08 : 0), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .onHover { isHovered = $0 }
-        .keyboardShortcut(shortcut, modifiers: .command)
-        .help("\(label) (⌘\(shortcut == .leftArrow ? "←" : "→"))")
-        .accessibilityLabel(label)
+        // Cancels the hover fill's inset so the title lines up with the content edge.
+        .padding(.leading, -8)
     }
 }
 
@@ -368,13 +456,14 @@ private struct CalendarSelectionButton: View {
             Text(title)
                 .font(.system(size: 13, weight: isSelected ? .semibold : .medium))
                 .monospacedDigit()
-                .foregroundStyle(isSelected ? Color.accentColor : Color.primary)
+                // Filled like the selected day: accent text on an accent wash was unreadable in Dark mode.
+                .foregroundStyle(isSelected ? Color.white : Color.primary)
                 .frame(maxWidth: .infinity)
                 .frame(height: 42)
-                .background(isSelected ? Color.accentColor.opacity(0.16) : Color.primary.opacity(isHovered ? 0.08 : 0.025),
-                            in: RoundedRectangle(cornerRadius: 9))
-                .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(isSelected ? Color.accentColor.opacity(0.25) : Color.primary.opacity(0.05)))
-                .contentShape(RoundedRectangle(cornerRadius: 9))
+                .background(isSelected ? Color.accentColor : Color.primary.opacity(isHovered ? 0.08 : 0.025),
+                            in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous).strokeBorder(Color.primary.opacity(isSelected ? 0 : 0.05)))
+                .contentShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
         }
         .buttonStyle(PopoverPressStyle())
         .onHover { isHovered = $0 }

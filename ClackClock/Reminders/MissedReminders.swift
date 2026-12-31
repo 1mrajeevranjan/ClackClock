@@ -59,7 +59,9 @@ struct ReminderLine: View {
     }
 
     var body: some View {
-        (Text(reminder.title).fontWeight(.semibold) + Text(" @ \(Self.when(reminder.date, now: now))").foregroundStyle(.secondary))
+        // No-break spaces keep "@ 8:00 AM" together when a long title wraps.
+        let when = "@ \(Self.when(reminder.date, now: now))".replacingOccurrences(of: " ", with: "\u{00A0}")
+        (Text(reminder.title).fontWeight(.semibold) + Text(" \(when)").foregroundStyle(.secondary))
             .font(font)
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -82,7 +84,7 @@ struct MissedRemindersView: View {
                 HStack(spacing: 12) {
                     ReminderLine(reminder: reminder, font: .body)
                     Button("Dismiss") { onDismiss(reminder) }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(.bordered)
                         .accessibilityLabel("Dismiss \(reminder.title)")
                 }
                 .padding(10)
@@ -101,28 +103,26 @@ struct MissedRemindersView: View {
 /// Today" list but with a Dismiss button on each row.
 struct MissedReminderBanner: View {
     let reminders: [Reminder]
+    var maxListHeight: CGFloat = 140
     let onDismiss: (Reminder) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Label("Missed", systemImage: "bell.badge.fill")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(.red)
-                .accessibilityAddTraits(.isHeader)
-            ForEach(reminders) { reminder in
-                HStack(spacing: 10) {
-                    ReminderLine(reminder: reminder)
-                    Button("Dismiss") { onDismiss(reminder) }
-                        .buttonStyle(.borderedProminent)
-                        .tint(.red)
-                        .controlSize(.small)
-                        .accessibilityLabel("Dismiss \(reminder.title)")
+            ReminderBannerHeader(title: "Missed", symbol: "bell.badge.fill", tint: .red)
+            VStack(spacing: 8) {
+                ForEach(reminders) { reminder in
+                    HStack(spacing: 10) {
+                        ReminderLine(reminder: reminder)
+                        Button("Dismiss") { onDismiss(reminder) }
+                            .buttonStyle(.bordered)
+                            .controlSize(.small)
+                            .accessibilityLabel("Dismiss \(reminder.title)")
+                    }
                 }
             }
+            .scrolls(above: maxListHeight)
         }
-        .padding(12)
-        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.red.opacity(0.07)))
-        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color.red.opacity(0.18)))
+        .modifier(ReminderBannerSurface(tint: .red))
     }
 }
 

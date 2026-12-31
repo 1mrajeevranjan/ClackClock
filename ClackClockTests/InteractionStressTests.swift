@@ -103,7 +103,9 @@ final class InteractionStressTests: XCTestCase {
             XCTAssertFalse(settings.floatAcrossScreen)
             settings.addWorldClock(timezoneID: zones[index % zones.count])
             if let clock = settings.worldClocks.first {
-                settings.worldClocks[0].display = WorldClockDisplay.allCases[index % WorldClockDisplay.allCases.count]
+                settings.worldClocks[0].showsInPopover = index & 1 == 0
+                settings.worldClocks[0].showsInMenuBar = index & 2 == 0
+                settings.worldClocks[0].showsAsWidget = index & 4 == 0
                 settings.worldClocks[0].customLabel = "City \(index) 🌏"
                 if index % 3 == 0 { settings.removeWorldClock(id: clock.id) }
             }
@@ -185,7 +187,7 @@ final class InteractionStressTests: XCTestCase {
         let commands = menu.items.filter { !$0.isSeparatorItem }
         // Titles lead with their SF Symbol as a text attachment (see `iconTitle`).
         let titles = commands.map { $0.title.replacingOccurrences(of: "\u{FFFC}", with: "").trimmingCharacters(in: .whitespaces) }
-        XCTAssertEqual(titles, ["About", "Support & Feedback", "Tips", "FAQ", "Website",
+        XCTAssertEqual(titles, ["About ClackClock", "Support & Feedback", "Tips", "FAQ", "Website",
                                                "Rate App", "Share App", "More Apps by Me"])
         for command in commands {
             let action = try XCTUnwrap(command.action, "\(command.title) has no action — a dead menu item")

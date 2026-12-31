@@ -40,8 +40,9 @@ struct WorldClockCard: View {
                         Spacer(minLength: 4)
                         Image(systemName: "chevron.up.chevron.down").font(.caption2)
                     }
-                    .padding(6)
-                    .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 6))
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 5)
+                    .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -55,13 +56,16 @@ struct WorldClockCard: View {
                     .help("Leave empty to use the city name")
             }
             Divider()
-            SettingsRow("Show in") {
-                Picker("Show in", selection: $clock.display) {
-                    ForEach(WorldClockDisplay.allCases) { Text($0.label).tag($0) }
-                }
-                .pickerStyle(.segmented)
+            SettingsRow("Show in pop-up", detail: "Below your local time when you click the menu bar clock.") {
+                Toggle("Show in pop-up", isOn: $clock.showsInPopover).fixedSize()
             }
-
+            SettingsRow("Show in menu bar") {
+                Toggle("Show in menu bar", isOn: $clock.showsInMenuBar).fixedSize()
+            }
+            SettingsRow("Show as widget") {
+                Toggle("Show as widget", isOn: $clock.showsAsWidget).fixedSize()
+            }
+            Divider()
             SettingsRow("Size") {
                 Picker("Size", selection: $clock.widgetSize) {
                     ForEach(OverlaySize.allCases) { Text($0.label).tag($0) }
@@ -76,9 +80,6 @@ struct WorldClockCard: View {
                 .pickerStyle(.segmented)
             }
         }
-        .padding(14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color.primary.opacity(0.06)))
+        .modifier(SettingsCardSurface())
     }
 }

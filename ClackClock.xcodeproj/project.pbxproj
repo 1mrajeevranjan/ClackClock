@@ -85,6 +85,10 @@
 		B911BFFC4134D29193CEDEB3 /* abduction2002.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 49782EC191E164E27DC68054 /* abduction2002.ttf */; };
 		BCCBC8D7817DCAF6A971750F /* ARCADE_N.TTF in Resources */ = {isa = PBXBuildFile; fileRef = DFAB7FA6697DF5387CE04A2F /* ARCADE_N.TTF */; };
 		C0D4F1045344BF55953346AA /* Sportfield Varsity-Outline1.otf in Resources */ = {isa = PBXBuildFile; fileRef = 4E61DD75469DA7ED73419D44 /* Sportfield Varsity-Outline1.otf */; };
+		C0DE00000000000000000B01 /* Updates.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE00000000000000000A01 /* Updates.swift */; };
+		C0DE00000000000000000B02 /* WhatsNewBanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE00000000000000000A02 /* WhatsNewBanner.swift */; };
+		C0DE00000000000000000B03 /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = C0DE00000000000000000D01 /* Sparkle */; };
+		C0DE00000000000000000B04 /* PopoverWorldClocks.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE00000000000000000A04 /* PopoverWorldClocks.swift */; };
 		C1A76CA33D0502FA1BC22EE2 /* Stopwatch.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE609AE7BE655EB95F682B15 /* Stopwatch.swift */; };
 		C27989E4D56F3C1F895933C2 /* ARCADE_I.TTF in Resources */ = {isa = PBXBuildFile; fileRef = 3FB503F2C00447998CE9B964 /* ARCADE_I.TTF */; };
 		C5083C7E656D3C9560648E8C /* BLADRMF_.TTF in Resources */ = {isa = PBXBuildFile; fileRef = 0E117D2F03E67315469660FF /* BLADRMF_.TTF */; };
@@ -172,7 +176,7 @@
 		5939B181AF8C890E3864B472 /* Pullstar-Holinight.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Pullstar-Holinight.ttf"; sourceTree = "<group>"; };
 		59591ECBC79318C58860D0F9 /* ReminderBanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReminderBanner.swift; sourceTree = "<group>"; };
 		59B6DCDDF6293EC3E696DC70 /* PopoverClockView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PopoverClockView.swift; sourceTree = "<group>"; };
-		5DE5C0D7C142D5B47F5588B2 /* moon.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = moon.png; sourceTree = "<group>"; };
+		5DE5C0D7C142D5B47F5588B2 /* moon.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = moon.png; path = ClackClock/ClockFace/moon.png; sourceTree = "<group>"; };
 		5E9DE4DE8F73854B8582E101 /* DigitFaceRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DigitFaceRenderer.swift; sourceTree = "<group>"; };
 		64EC8912F4837465FCA09D73 /* CountdownTimer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CountdownTimer.swift; sourceTree = "<group>"; };
 		67CD8C48463F59DB911814E1 /* ClockTickTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClockTickTests.swift; sourceTree = "<group>"; };
@@ -186,7 +190,7 @@
 		755C70B3F7636325DD44992A /* ClackClockTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ClackClockTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		77333CC2BFC01D20203980E0 /* ReminderNotificationsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReminderNotificationsTests.swift; sourceTree = "<group>"; };
 		792798C16BDF29D00B986F7F /* FlipCardLayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlipCardLayer.swift; sourceTree = "<group>"; };
-		7AA6C5B4C552DFD9E739BE31 /* sun.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = sun.png; sourceTree = "<group>"; };
+		7AA6C5B4C552DFD9E739BE31 /* sun.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = sun.png; path = ClackClock/ClockFace/sun.png; sourceTree = "<group>"; };
 		8120A372AECC369C299E66B9 /* VibrantHostingController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VibrantHostingController.swift; sourceTree = "<group>"; };
 		83D0F36DB3EAD3DBE4875919 /* DesktopBackdropCapture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesktopBackdropCapture.swift; sourceTree = "<group>"; };
 		89F1E3F62A8502AC630B22D8 /* WorldClockCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorldClockCard.swift; sourceTree = "<group>"; };
@@ -209,6 +213,9 @@
 		BDF655AAC23963B85EA4B91D /* Vlump Black.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Vlump Black.ttf"; sourceTree = "<group>"; };
 		BE8F7DCE2631DB135DDAFF2A /* Destroy All Humans!.otf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Destroy All Humans!.otf"; sourceTree = "<group>"; };
 		C06084734E029366FEB096F0 /* SoundPopUpPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoundPopUpPicker.swift; sourceTree = "<group>"; };
+		C0DE00000000000000000A01 /* Updates.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Updates.swift; sourceTree = "<group>"; };
+		C0DE00000000000000000A02 /* WhatsNewBanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhatsNewBanner.swift; sourceTree = "<group>"; };
+		C0DE00000000000000000A04 /* PopoverWorldClocks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PopoverWorldClocks.swift; sourceTree = "<group>"; };
 		C30E99A660838F24945EC2D7 /* DigitDelta.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DigitDelta.swift; sourceTree = "<group>"; };
 		C379C726B35E237B714820E2 /* StopwatchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StopwatchView.swift; sourceTree = "<group>"; };
 		C88F2E69960F857AB0E9EAC9 /* Sportfield Varsity-Italic.otf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Sportfield Varsity-Italic.otf"; sourceTree = "<group>"; };
@@ -235,6 +242,17 @@
 		F426AEB94E7108A958CAD76E /* Sportfield Varsity-Outline3.otf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Sportfield Varsity-Outline3.otf"; sourceTree = "<group>"; };
 		FB89CF59B1F36281ED73B170 /* PerformanceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PerformanceTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		C0DE00000000000000000C01 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C0DE00000000000000000B03 /* Sparkle in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
 		017208240A43A266912FD0B5 /* abduction_2002 */ = {
@@ -445,6 +463,7 @@
 			children = (
 				DE35B6BFD8156D82DA3BD715 /* AppDelegate.swift */,
 				6FDE66E13101E216B95F4973 /* ClackClockApp.swift */,
+				C0DE00000000000000000A01 /* Updates.swift */,
 				4E8DE93AB8E6ACA2F2BEE474 /* WorldClocksCoordinator.swift */,
 			);
 			path = App;
@@ -549,6 +568,8 @@
 				094E163BB7CB567BC1B3A465 /* PopoverAppearance.swift */,
 				59B6DCDDF6293EC3E696DC70 /* PopoverClockView.swift */,
 				8120A372AECC369C299E66B9 /* VibrantHostingController.swift */,
+				C0DE00000000000000000A04 /* PopoverWorldClocks.swift */,
+				C0DE00000000000000000A02 /* WhatsNewBanner.swift */,
 			);
 			path = Popover;
 			sourceTree = "<group>";
@@ -577,6 +598,7 @@
 			buildPhases = (
 				EC2EF60E399B3B64636E24FF /* Sources */,
 				A51BBC1D3CEE2936DA193623 /* Resources */,
+				C0DE00000000000000000C01 /* Frameworks */,
 			);
 			buildRules = (
 			);
@@ -584,6 +606,7 @@
 			);
 			name = ClackClock;
 			packageProductDependencies = (
+				C0DE00000000000000000D01 /* Sparkle */,
 			);
 			productName = ClackClock;
 			productReference = 69C901947417AB82BE8D1DFF /* ClackClock.app */;
@@ -635,6 +658,9 @@
 			);
 			mainGroup = DFD5BAC240253CA10E148A25;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				C0DE00000000000000000E01 /* XCRemoteSwiftPackageReference "Sparkle" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 9281C457105C10E53E11AF8E /* Products */;
 			projectDirPath = "";
@@ -723,6 +749,9 @@
 			files = (
 				D01F63A2084AFC06A8CF2DB9 /* AddReminderView.swift in Sources */,
 				E0828FDD412DE4BB523D2D5F /* AppDelegate.swift in Sources */,
+				C0DE00000000000000000B04 /* PopoverWorldClocks.swift in Sources */,
+				C0DE00000000000000000B02 /* WhatsNewBanner.swift in Sources */,
+				C0DE00000000000000000B01 /* Updates.swift in Sources */,
 				89365C504E7F7D7AA8695F11 /* AppSettings.swift in Sources */,
 				DC99DFC4C0264158D964E9F0 /* CalendarMonthView.swift in Sources */,
 				179D75977903593A1F53EA1E /* ClackClockApp.swift in Sources */,
@@ -798,7 +827,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 5;
+				CURRENT_PROJECT_VERSION = 1.4.1;
 				ENABLE_HARDENED_RUNTIME = YES;
 				INFOPLIST_FILE = ClackClock/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = ClackClock;
@@ -807,7 +836,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 1.2.2;
+				MARKETING_VERSION = 1.4.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.rajeevranjan.clackclock;
 				SDKROOT = macosx;
 			};
@@ -824,7 +853,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 5;
+				CURRENT_PROJECT_VERSION = 1.4.1;
 				ENABLE_HARDENED_RUNTIME = YES;
 				INFOPLIST_FILE = ClackClock/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = ClackClock;
@@ -833,7 +862,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 1.2.2;
+				MARKETING_VERSION = 1.4.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.rajeevranjan.clackclock;
 				SDKROOT = macosx;
 			};
@@ -1041,6 +1070,25 @@
 			defaultConfigurationName = Debug;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		C0DE00000000000000000E01 /* XCRemoteSwiftPackageReference "Sparkle" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/sparkle-project/Sparkle";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 2.11.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		C0DE00000000000000000D01 /* Sparkle */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = C0DE00000000000000000E01 /* XCRemoteSwiftPackageReference "Sparkle" */;
+			productName = Sparkle;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 55EB6867151D263EC22190EE /* Project object */;
 }

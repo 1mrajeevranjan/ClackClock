@@ -16,8 +16,8 @@ final class CountdownTimer: ObservableObject {
     @Published var inputSeconds: Int = 0
 
     private var timer: Timer?
-    private var endDate: Date?
-    private var isDisplayActive = true
+    private(set) var endDate: Date?
+    private(set) var isDisplayActive = true
     private let playCompletionSound: () -> Void
 
     init(playCompletionSound: @escaping () -> Void = {
@@ -26,6 +26,14 @@ final class CountdownTimer: ObservableObject {
         sound?.play()
     }) {
         self.playCompletionSound = playCompletionSound
+    }
+
+    var inputDuration: Int { inputHours * 3600 + inputMinutes * 60 + inputSeconds }
+
+    func setInput(minutes: Int) {
+        inputHours = minutes / 60
+        inputMinutes = minutes % 60
+        inputSeconds = 0
     }
 
     func setDisplayActive(_ active: Bool) {
@@ -38,9 +46,8 @@ final class CountdownTimer: ObservableObject {
 
     func start() {
         guard !isRunning else { return }
-        let total = inputHours * 3600 + inputMinutes * 60 + inputSeconds
-        guard total > 0 else { return }
-        remainingSeconds = total
+        guard inputDuration > 0 else { return }
+        remainingSeconds = inputDuration
         isFinished = false
         resume()
     }

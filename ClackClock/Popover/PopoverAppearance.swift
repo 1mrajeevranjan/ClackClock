@@ -48,6 +48,25 @@ struct PopoverPressStyle: ButtonStyle {
     }
 }
 
+struct PopoverIconButton: View {
+    let systemName: String
+    var size: CGFloat = 28
+    let action: () -> Void
+    @State private var isHovered = false
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: systemName)
+                .font(.system(size: 12, weight: .semibold))
+                .frame(width: size, height: size)
+                .modifier(PopoverControlSurface(tint: Color.primary.opacity(isHovered ? 0.06 : 0), cornerRadius: size / 2))
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .onHover { isHovered = $0 }
+    }
+}
+
 struct PopoverEntrance<Trigger: Equatable>: ViewModifier {
     let trigger: Trigger
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -68,14 +87,22 @@ struct PopoverEntrance<Trigger: Equatable>: ViewModifier {
 }
 
 extension View {
+    /// Keeps a long list from pushing the popover past the bottom of the screen.
+    func scrolls(above height: CGFloat) -> some View {
+        ScrollView { self }
+            .scrollBounceBehavior(.basedOnSize)
+            .frame(maxHeight: height)
+    }
+
     @ViewBuilder
     func popoverActionButton(prominent: Bool = false) -> some View {
         if #available(macOS 26.0, *) {
             if prominent { self.buttonStyle(.glassProminent) }
-            else { self.buttonStyle(.glass) }
+            // A tinted glass button fills with the tint, so Reset looked as important as Pause.
+            else { self.buttonStyle(.glass).tint(nil) }
         } else {
             if prominent { self.buttonStyle(.borderedProminent) }
-            else { self.buttonStyle(.bordered) }
+            else { self.buttonStyle(.bordered).tint(nil) }
         }
     }
 }

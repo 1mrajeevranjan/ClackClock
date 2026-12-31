@@ -11,16 +11,21 @@ settings:
     SWIFT_VERSION: "5.0"
     MACOSX_DEPLOYMENT_TARGET: "14.0"
     # Version and build number live here and reach the bundle through
-    # Info.plist's $(MARKETING_VERSION)/$(CURRENT_PROJECT_VERSION). Bump
-    # CURRENT_PROJECT_VERSION for every App Store Connect upload.
-    MARKETING_VERSION: "1.1.0"
-    CURRENT_PROJECT_VERSION: "2"
+    # Info.plist's $(MARKETING_VERSION)/$(CURRENT_PROJECT_VERSION). Keep the two
+    # the same: the website publishes the marketing version and Sparkle
+    # compares it with the build number.
+    MARKETING_VERSION: "1.4.1"
+    CURRENT_PROJECT_VERSION: "1.4.1"
     DEVELOPMENT_TEAM: SG8NYPLMNY
     # Xcode 27's recommended settings.
     DEAD_CODE_STRIPPING: YES
     ENABLE_USER_SCRIPT_SANDBOXING: YES
     ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS: YES
     STRING_CATALOG_GENERATE_SYMBOLS: YES
+packages:
+  Sparkle:
+    url: https://github.com/sparkle-project/Sparkle
+    from: 2.11.0
 targets:
   ClackClock:
     type: application
@@ -46,10 +51,6 @@ targets:
           - "**/*.otf"
           - "**/*.TTF"
           - "**/*.OTF"
-      - path: sun.png
-        buildPhase: resources
-      - path: moon.png
-        buildPhase: resources
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.rajeevranjan.clackclock
@@ -67,13 +68,18 @@ targets:
         CODE_SIGNING_ALLOWED: YES
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS: YES
-    # The Mac App Store rejects any build without the sandbox. Nothing else is
-    # needed: ScreenCaptureKit, notifications, SMAppService and reading
-    # /System/Library/Sounds all work inside it without extra entitlements.
+    # ScreenCaptureKit, notifications, SMAppService and reading
+    # /System/Library/Sounds all work inside the sandbox without extra
+    # entitlements. The mach-lookup names let Sparkle's installer service
+    # replace the app; its downloader service fetches updates, so the app
+    # itself still has no network access.
     entitlements:
       path: ClackClock/ClackClock.entitlements
       properties:
         com.apple.security.app-sandbox: true
+        com.apple.security.temporary-exception.mach-lookup.global-name:
+          - $(PRODUCT_BUNDLE_IDENTIFIER)-spks
+          - $(PRODUCT_BUNDLE_IDENTIFIER)-spki
     info:
       path: ClackClock/Info.plist
       properties:
@@ -88,6 +94,16 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSHumanReadableCopyright: ""
+        # Automatic updates (Sparkle, see App/Updates.swift).
+        SUFeedURL: https://www.mishorastudio.com/appcast/clackclock
+        SUPublicEDKey: Vm49bWm5FMyOPUKSDpgmu6SkLQ09HH4kfL4BbH5az6c=
+        SUEnableAutomaticChecks: true
+        SUAutomaticallyUpdate: true
+        SUScheduledCheckInterval: 3600
+        SUEnableInstallerLauncherService: true
+        SUEnableDownloaderService: true
+    dependencies:
+      - package: Sparkle
   ClackClockTests:
     type: bundle.unit-test
     platform: macOS

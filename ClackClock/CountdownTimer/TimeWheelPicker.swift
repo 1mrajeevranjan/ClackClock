@@ -78,6 +78,7 @@ private struct WheelColumn: View {
     let becomesInitialResponder: Bool
 
     @State private var scrollAccumulator: CGFloat = 0
+    @State private var lastDigitTime: TimeInterval = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private func clamped(_ raw: Int) -> Int {
@@ -106,6 +107,10 @@ private struct WheelColumn: View {
                 becomesInitialResponder: becomesInitialResponder,
                 onScroll: { deltaY in handleScroll(deltaY) },
                 onStep: { direction in value = clamped(value + direction) },
+                onDigit: { digit, time in
+                    value = TimeWheelReel.typed(digit, after: time - lastDigitTime < 1 ? value : nil, in: range)
+                    lastDigitTime = time
+                },
                 onFocusChanged: { focused in
                     if focused { focusedUnit = unitLabel }
                     else if focusedUnit == unitLabel { focusedUnit = nil }
@@ -124,7 +129,7 @@ private struct WheelColumn: View {
             @unknown default: break
             }
         }
-        .help("Scroll to adjust \(name.lowercased()), or click and use ↑ / ↓")
+        .help("Scroll to adjust \(name.lowercased()), or click and type a number or use ↑ / ↓")
     }
 
     /// Accumulates small scroll deltas until they cross a full row height,
@@ -185,6 +190,13 @@ struct TimeWheelReel: View, Animatable {
         let lensRadius = selectionHeight / (2 * rowHeight)
         let normalized = distance / lensRadius
         return 1 + (maximumMagnification - 1) * max(0, 1 - normalized * normalized)
+    }
+
+    /// "2" then "5" reads as 25; a digit that would leave the range, or comes
+    /// after a pause (`previous` is nil), starts over.
+    nonisolated static func typed(_ digit: Int, after previous: Int?, in range: ClosedRange<Int>) -> Int {
+        let joined = (previous ?? 0) * 10 + digit
+        return joined <= range.upperBound ? joined : digit
     }
 
     nonisolated static func wheelOffset(atRowDistance distance: CGFloat) -> CGFloat {
@@ -256,13 +268,14 @@ private struct TimeWheelNumerals: View {
 }
 
 /// Invisible `NSView` overlay that captures trackpad scroll (`scrollWheel`)
-/// and up/down arrow keys (`keyDown`) — SwiftUI has no `.onScroll`/arrow-key
+/// and up/down arrow and number keys (`keyDown`) — SwiftUI has no `.onScroll`/arrow-key
 /// modifier for an arbitrary view on macOS (only inside `ScrollView`,
 /// which brings its own scrollbar and paging behavior we don't want here).
 private struct WheelScrollCapture: NSViewRepresentable {
     let becomesInitialResponder: Bool
     let onScroll: (CGFloat) -> Void
     let onStep: (Int) -> Void
+    let onDigit: (Int, TimeInterval) -> Void
     let onFocusChanged: (Bool) -> Void
 
     func makeNSView(context: Context) -> WheelScrollCaptureView {
@@ -270,6 +283,7 @@ private struct WheelScrollCapture: NSViewRepresentable {
         view.focusRingType = .none
         view.onScroll = onScroll
         view.onStep = onStep
+        view.onDigit = onDigit
         view.onFocusChanged = onFocusChanged
         view.requestsInitialFocus = becomesInitialResponder
         return view
@@ -278,6 +292,7 @@ private struct WheelScrollCapture: NSViewRepresentable {
     func updateNSView(_ nsView: WheelScrollCaptureView, context: Context) {
         nsView.onScroll = onScroll
         nsView.onStep = onStep
+        nsView.onDigit = onDigit
         nsView.onFocusChanged = onFocusChanged
     }
 }
@@ -285,6 +300,7 @@ private struct WheelScrollCapture: NSViewRepresentable {
 final class WheelScrollCaptureView: NSView {
     var onScroll: (CGFloat) -> Void = { _ in }
     var onStep: (Int) -> Void = { _ in }
+    var onDigit: (Int, TimeInterval) -> Void = { _, _ in }
     var onFocusChanged: (Bool) -> Void = { _ in }
     var requestsInitialFocus = false
     private var didRequestInitialFocus = false
@@ -322,11 +338,30 @@ final class WheelScrollCaptureView: NSView {
         window?.makeFirstResponder(self)
     }
 
+    /// Finds the neighbouring column by position: SwiftUI leaves its hosted
+    /// views out of AppKit's key view loop, so `selectNextKeyView` goes nowhere.
+    private func focusReel(_ step: Int) {
+        func reels(in view: NSView) -> [WheelScrollCaptureView] {
+            (view as? WheelScrollCaptureView).map { [$0] } ?? view.subviews.flatMap(reels)
+        }
+        guard let root = window?.contentView else { return }
+        let columns = reels(in: root).sorted { $0.convert($0.bounds, to: nil).minX < $1.convert($1.bounds, to: nil).minX }
+        guard let index = columns.firstIndex(of: self), columns.indices.contains(index + step) else { return }
+        window?.makeFirstResponder(columns[index + step])
+    }
+
     override func keyDown(with event: NSEvent) {
         switch event.keyCode {
         case 126: onStep(1)   // Up arrow — increase
         case 125: onStep(-1)  // Down arrow — decrease
-        default: super.keyDown(with: event)
+        case 123: focusReel(-1)  // Left arrow — previous column
+        case 124: focusReel(1)   // Right arrow — next column
+        default:
+            if let digit = event.characters.flatMap(Int.init), (0...9).contains(digit) {
+                onDigit(digit, event.timestamp)
+            } else {
+                super.keyDown(with: event)
+            }
         }
     }
 }

@@ -140,7 +140,6 @@ enum DigitFaceRenderer {
         // that actually rotates during the flip, it foreshortens in lockstep
         // with everything else instead of independently.
         if hingeThickness > 0 {
-            (transparentBackground ? FlapColors.glassHinge : NSColor(FlapColors.leafHinge(isDark: isDark))).setFill()
             let sliver = hingeThickness / 2
             let hingeRect: CGRect
             switch half {
@@ -149,6 +148,8 @@ enum DigitFaceRenderer {
             case .bottom:
                 hingeRect = CGRect(x: 0, y: outputSize.height - sliver, width: outputSize.width, height: sliver)
             }
+            if transparentBackground { hingeRect.fill(using: .clear) }
+            (transparentBackground ? FlapColors.glassHinge(isDark: isDark) : NSColor(FlapColors.leafHinge(isDark: isDark))).setFill()
             hingeRect.fill()
         }
 

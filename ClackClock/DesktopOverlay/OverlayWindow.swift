@@ -53,8 +53,8 @@ final class OverlayWindow: NSPanel {
     /// pixels are still as old as the last refresh.
     var onDragEnd: (() -> Void)?
     /// A press released without dragging (the cursor stayed within a few
-    /// points), in every mode — including fill screen and float, which can't
-    /// be dragged.
+    /// points), in float mode too, which can't be dragged. Fill screen lets
+    /// every click through to the desktop instead.
     var onClick: (() -> Void)?
     private static let clickSlop: CGFloat = 3
 

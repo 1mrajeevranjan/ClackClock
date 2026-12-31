@@ -15,11 +15,16 @@ final class Stopwatch: ObservableObject {
     /// only needs a once-a-second cadence.
     @Published private(set) var centiseconds: Int = 0
     @Published private(set) var isRunning: Bool = false
+    /// Elapsed time at each lap press, oldest first.
+    @Published private(set) var laps: [TimeInterval] = []
 
     private var timer: Timer?
     private var startReference: Date?
     private var accumulated: TimeInterval = 0
     private var isDisplayActive = true
+
+    /// Running, or paused with a time on it.
+    var isInUse: Bool { isRunning || accumulated > 0 }
 
     func setDisplayActive(_ active: Bool) {
         guard active != isDisplayActive else { return }
@@ -52,8 +57,14 @@ final class Stopwatch: ObservableObject {
         timer = nil
     }
 
+    func lap() {
+        guard let startReference else { return }
+        laps.append(accumulated + Date().timeIntervalSince(startReference))
+    }
+
     func reset() {
         stop()
+        laps = []
         accumulated = 0
         elapsedSeconds = 0
         centiseconds = 0

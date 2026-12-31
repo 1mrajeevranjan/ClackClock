@@ -27,7 +27,8 @@ final class UIControlsTests: XCTestCase {
         try ui.press("Start Timer")
         XCTAssertTrue(timer.isRunning)
         XCTAssertEqual(timer.remainingSeconds, 300)
-        XCTAssertTrue(ui.has("Counting down"))
+        let end = try XCTUnwrap(timer.endDate).formatted(date: .omitted, time: .shortened)
+        XCTAssertTrue(ui.has("Ends at \(end)"))
 
         try ui.press("Pause")
         XCTAssertFalse(timer.isRunning)
@@ -82,6 +83,32 @@ final class UIControlsTests: XCTestCase {
         XCTAssertEqual(rings, 1)
     }
 
+    func testTimerPresetsAndRepeat() throws {
+        let timer = CountdownTimer(playCompletionSound: {})
+        let ui = HostedView(CountdownTimerView(timerModel: timer, settings: settings))
+        try ui.press("1 hr")
+        XCTAssertEqual(timer.inputDuration, 3600)
+        try ui.press("15 min")
+        XCTAssertEqual(timer.inputDuration, 900)
+
+        timer.inputMinutes = 0
+        timer.inputSeconds = 1
+        try ui.press("Start Timer")
+        RunLoop.main.run(until: Date().addingTimeInterval(1.4))
+        ui.settle()
+        try ui.press("Repeat")
+        XCTAssertTrue(timer.isRunning)
+        XCTAssertFalse(timer.isFinished)
+        timer.reset()
+    }
+
+    func testTypedDigitsBuildANumberAndStartOverWhenOutOfRangeOrLate() {
+        XCTAssertEqual(TimeWheelReel.typed(2, after: nil, in: 0...59), 2)
+        XCTAssertEqual(TimeWheelReel.typed(5, after: 2, in: 0...59), 25)
+        XCTAssertEqual(TimeWheelReel.typed(7, after: 25, in: 0...59), 7)
+        XCTAssertEqual(TimeWheelReel.typed(9, after: 2, in: 0...23), 9)
+    }
+
     // MARK: Stopwatch
 
     func testStopwatchStartPauseResumeReset() throws {
@@ -91,7 +118,11 @@ final class UIControlsTests: XCTestCase {
 
         try ui.press("Start")
         XCTAssertTrue(stopwatch.isRunning)
-        XCTAssertTrue(try ui.element("Reset").isEnabled)
+        XCTAssertFalse(ui.has("Reset"), "A running stopwatch offers Lap, so a stray click can't wipe it")
+        try ui.press("Lap")
+        try ui.press("Lap")
+        XCTAssertEqual(stopwatch.laps.count, 2)
+        XCTAssertLessThan(stopwatch.laps[0], stopwatch.laps[1])
         RunLoop.main.run(until: Date().addingTimeInterval(0.15))
 
         try ui.press("Pause")
@@ -102,7 +133,9 @@ final class UIControlsTests: XCTestCase {
         try ui.press("Resume")
         XCTAssertTrue(stopwatch.isRunning)
 
+        try ui.press("Pause")
         try ui.press("Reset")
+        XCTAssertTrue(stopwatch.laps.isEmpty)
         XCTAssertFalse(stopwatch.isRunning)
         XCTAssertEqual(stopwatch.elapsedSeconds, 0)
         XCTAssertEqual(stopwatch.centiseconds, 0)
@@ -145,6 +178,30 @@ final class UIControlsTests: XCTestCase {
         XCTAssertTrue(notifications.missedIDs.isEmpty)
     }
 
+    /// World clocks sit between the local time and the calendar, in the order they were added.
+    func testPopoverListsItsWorldClocksUnderTheLocalTime() throws {
+        let zones = ["Asia/Tokyo", "Europe/Paris", "America/New_York", "UTC", "Asia/Kolkata"]
+        zones.forEach { settings.addWorldClock(timezoneID: $0) }
+        settings.worldClocks[1].showsInPopover = false
+        let (ui, _) = popover()
+        func listed() -> [String] {
+            ui.elements().map(\.label).filter { label in settings.worldClocks.contains { label.hasPrefix("\($0.displayName): ") } }
+                .map { String($0.prefix { $0 != ":" }) }
+        }
+        XCTAssertEqual(listed(), ["Tokyo", "New York", "UTC", "Kolkata"], ui.dump())
+        let labels = ui.elements().map(\.label)
+        let last = try XCTUnwrap(labels.lastIndex { $0.hasPrefix("Kolkata: ") })
+        XCTAssertLessThan(last, try XCTUnwrap(labels.firstIndex(of: "Next month")))
+
+        settings.worldClocks[1].showsInPopover = true
+        ui.settle()
+        XCTAssertEqual(listed(), ["Tokyo", "Paris", "New York", "UTC", "Kolkata"])
+
+        for index in settings.worldClocks.indices { settings.worldClocks[index].showsInPopover = false }
+        ui.settle()
+        XCTAssertEqual(listed(), [])
+    }
+
     func testPopoverTabsSwitchTools() throws {
         let (ui, presentation) = popover()
         try ui.press("Timer")
@@ -153,7 +210,7 @@ final class UIControlsTests: XCTestCase {
 
         try ui.press("Stopwatch")
         XCTAssertEqual(presentation.selectedTab, .stopwatch)
-        XCTAssertTrue(ui.has("Ready when you are"))
+        XCTAssertTrue(ui.has("Start"))
 
         try ui.press("Calendar")
         XCTAssertEqual(presentation.selectedTab, .calendar)
@@ -213,6 +270,57 @@ final class UIControlsTests: XCTestCase {
         XCTAssertFalse(ui.has("New Reminder"), "The form closes after saving")
     }
 
+    /// Another day's reminders were visible only while hovering, with no way to delete one.
+    func testSelectedDayListsItsRemindersWithDelete() throws {
+        let calendar = Calendar.current
+        let tomorrow = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: Date()))!
+        store.add(title: "Pick up parcel", date: tomorrow.addingTimeInterval(36_000))
+        let (ui, _) = popover(date: tomorrow.addingTimeInterval(-1))
+        XCTAssertFalse(ui.has("Delete Pick up parcel"))
+        if !calendar.isDate(tomorrow, equalTo: tomorrow.addingTimeInterval(-1), toGranularity: .month) { try ui.press("Next month") }
+        try ui.pressFirst { $0.role == "AXButton" && $0.label.hasPrefix(tomorrow.formatted(date: .complete, time: .omitted)) }
+        try ui.press("Delete Pick up parcel")
+        XCTAssertTrue(store.reminders.isEmpty)
+    }
+
+    func testTodayReturnsFromAnotherMonthAndPastDaysTakeNoReminders() throws {
+        let calendar = Calendar.current
+        let (ui, presentation) = popover()
+        XCTAssertFalse(try ui.element("Today").isEnabled)
+        let yesterday = calendar.date(byAdding: .day, value: -1, to: calendar.startOfDay(for: Date()))!
+        if !calendar.isDate(yesterday, equalTo: Date(), toGranularity: .month) { try ui.press("Previous month") }
+        try ui.pressFirst { $0.role == "AXButton" && $0.label.hasPrefix(yesterday.formatted(date: .complete, time: .omitted)) }
+        XCTAssertFalse(try ui.element("Add Reminder").isEnabled)
+        try ui.press("Previous month")
+        try ui.press("Today")
+        XCTAssertTrue(presentation.calendarNavigation.isShowing(Date()))
+        XCTAssertTrue(try ui.element("Add Reminder").isEnabled)
+    }
+
+    func testNewReminderStartsAtATimeStillToCome() throws {
+        let calendar = Calendar.current
+        func at(_ hour: Int, _ minute: Int, day: Int = 21) -> Date {
+            calendar.date(from: DateComponents(year: 2026, month: 10, day: day, hour: hour, minute: minute))!
+        }
+        XCTAssertEqual(AddReminderView.defaultTime(for: at(0, 0), now: at(14, 20)), at(15, 0))
+        XCTAssertEqual(AddReminderView.defaultTime(for: at(0, 0), now: at(23, 20)), at(23, 59))
+        XCTAssertEqual(AddReminderView.defaultTime(for: at(0, 0, day: 22), now: at(14, 20)), at(9, 0, day: 22))
+    }
+
+    func testPopoverGearOpensSettings() throws {
+        var opened = 0
+        let timer = CountdownTimer(playCompletionSound: {})
+        let timeProvider = TimeProvider()
+        let stopwatch = Stopwatch()
+        let ui = HostedView(PopoverClockView(
+            timeProvider: timeProvider, settings: settings, reminderStore: store,
+            reminderNotifications: ReminderNotifications(store: store, settings: settings), timerModel: timer, stopwatch: stopwatch,
+            presentation: PopoverPresentation(timeProvider: timeProvider, timerModel: timer, stopwatch: stopwatch),
+            openSettings: { opened += 1 }))
+        try ui.press("Settings")
+        XCTAssertEqual(opened, 1)
+    }
+
     func testDueTodayBannerAcknowledgesAReminder() throws {
         store.add(title: "Stretch", date: Date())
         let (ui, _) = popover()
@@ -233,6 +341,14 @@ final class UIControlsTests: XCTestCase {
         XCTAssertEqual(silenced, 0, "Dismiss mustn't also count as a click on the body")
         try ui.press("Stand up, reminder")
         XCTAssertEqual(silenced, 1)
+    }
+
+    func testFinishedTimerBannerDismissesTheTimer() throws {
+        var done = 0
+        let ui = HostedView(ReminderBannerStack(reminders: [], finishedTimer: "5 min", onDismiss: { _ in }, onSilence: {},
+                                                onTimerDone: { done += 1 }))
+        try ui.press("Dismiss Time’s up")
+        XCTAssertEqual(done, 1)
     }
 
     // MARK: Settings
@@ -264,6 +380,11 @@ final class UIControlsTests: XCTestCase {
             try ui.press(display.label)
             XCTAssertEqual(settings.menuBarDisplay, display)
         }
+        for format in TimeFormat.allCases {
+            try ui.press(format.label)
+            XCTAssertEqual(settings.timeFormat, format)
+        }
+        XCTAssertFalse(try ui.element(MeridiemStyle.icon.label).isEnabled, "24-hour clocks show no AM/PM to style")
     }
 
     /// A menu covered the very preview it drove and spilled outside Settings;
@@ -346,10 +467,6 @@ final class UIControlsTests: XCTestCase {
             try ui.press(size.label)
             XCTAssertEqual(settings.overlaySize, size)
         }
-        for format in TimeFormat.allCases {
-            try ui.press(format.label)
-            XCTAssertEqual(settings.timeFormat, format)
-        }
         let showDate = settings.showDateOnOverlay
         try ui.press("Show date")
         XCTAssertEqual(settings.showDateOnOverlay, !showDate)
@@ -383,16 +500,22 @@ final class UIControlsTests: XCTestCase {
         try ui.press("World Clocks")
         XCTAssertTrue(ui.has("1 of \(WorldClock.maxCount) clocks"))
 
-        for display in WorldClockDisplay.allCases {
-            try ui.press(display.label)
-            XCTAssertEqual(settings.worldClocks.first?.display, display)
+        XCTAssertFalse(try ui.element("Size").isEnabled, "Only a widget has a size")
+        for (label, shows) in [("Show in pop-up", \WorldClock.showsInPopover), ("Show in menu bar", \.showsInMenuBar),
+                               ("Show as widget", \.showsAsWidget)] {
+            let before = settings.worldClocks[0]
+            try ui.press(label)
+            var expected = before
+            expected[keyPath: shows].toggle()
+            XCTAssertEqual(settings.worldClocks[0], expected, "\(label) changes only itself")
         }
+        XCTAssertTrue(try ui.element("Size").isEnabled)
         try ui.type("HQ", intoFieldWithPlaceholder: "Tokyo")
         XCTAssertEqual(settings.worldClocks.first?.customLabel, "HQ")
 
         try ui.press("Remove HQ clock")
         XCTAssertTrue(settings.worldClocks.isEmpty)
-        XCTAssertTrue(ui.has("A world of time"))
+        XCTAssertTrue(ui.has("No World Clocks"))
     }
 
     func testSettingsAddClockDisabledAtLimit() throws {
@@ -404,6 +527,73 @@ final class UIControlsTests: XCTestCase {
 }
 
 // MARK: - Harness
+
+final class WhatsNewTests: XCTestCase {
+    /// The markup mishorastudio.com publishes, with what `sanitizeHtml` escapes.
+    private let feed = """
+    <h3>What's new in ClackClock 1.4.0</h3>
+    <ul>
+    <li><b>Laps &amp; timers</b> — Press ⌘L to record a lap.</li>
+    <li>Plain line — no title.</li>
+    <li> </li>
+    </ul>
+    """
+
+    func testNotesShowOnceAfterTheUpdateThatBroughtThem() {
+        let defaults = isolatedDefaults()
+        let old = WhatsNew(defaults: defaults, version: "1.3.0")
+        XCTAssertTrue(old.lines.isEmpty, "a fresh install has nothing new to its user")
+
+        old.save(html: feed, for: "1.4.0")
+        XCTAssertTrue(WhatsNew(defaults: defaults, version: "1.3.0").lines.isEmpty, "downloaded but not installed yet")
+
+        let updated = WhatsNew(defaults: defaults, version: "1.4.0")
+        XCTAssertEqual(updated.lines, [
+            .init(title: "Laps & timers", text: "Press ⌘L to record a lap."),
+            .init(title: nil, text: "Plain line — no title.")
+        ])
+        updated.dismiss()
+        XCTAssertTrue(updated.lines.isEmpty)
+        XCTAssertTrue(WhatsNew(defaults: defaults, version: "1.4.0").lines.isEmpty, "Got It is for good")
+    }
+
+    @MainActor
+    func testPopoverShowsTheNotesUntilGotIt() throws {
+        let defaults = isolatedDefaults()
+        WhatsNew(defaults: defaults, version: "1.3.0").save(html: feed, for: "1.4.0")
+        let timeProvider = TimeProvider(), timer = CountdownTimer(playCompletionSound: {}), stopwatch = Stopwatch()
+        let settings = AppSettings(defaults: defaults), store = ReminderStore(defaults: defaults)
+        let ui = HostedView(PopoverClockView(
+            timeProvider: timeProvider, settings: settings, reminderStore: store,
+            reminderNotifications: ReminderNotifications(store: store, settings: settings),
+            timerModel: timer, stopwatch: stopwatch,
+            presentation: PopoverPresentation(timeProvider: timeProvider, timerModel: timer, stopwatch: stopwatch),
+            whatsNew: WhatsNew(defaults: defaults, version: "1.4.0")
+        ), size: NSSize(width: PopoverClockView.width, height: 760))
+        XCTAssertTrue(ui.has("What’s New in ClackClock 1.4.0"), ui.dump())
+        // SNAPSHOT
+        try ui.press("Dismiss what’s new")
+        XCTAssertFalse(ui.has("What’s New in ClackClock 1.4.0"))
+    }
+
+    func testNotesWithoutAListStillShow() {
+        XCTAssertEqual(WhatsNew.lines(inHTML: "<p>One.</p><p>Two.</p>").map(\.text), ["One.", "Two."])
+        XCTAssertEqual(WhatsNew.lines(inHTML: "Just text").map(\.text), ["Just text"])
+        XCTAssertEqual(WhatsNew.lines(inHTML: ""), [])
+    }
+
+    func testAnUpdateWaitsForAStopwatchInUse() {
+        let stopwatch = Stopwatch()
+        XCTAssertFalse(stopwatch.isInUse)
+        stopwatch.start()
+        XCTAssertTrue(stopwatch.isInUse)
+        Thread.sleep(forTimeInterval: 0.02)
+        stopwatch.stop()
+        XCTAssertTrue(stopwatch.isInUse, "a paused time would be lost")
+        stopwatch.reset()
+        XCTAssertFalse(stopwatch.isInUse)
+    }
+}
 
 @MainActor
 final class HostedView<Content: View> {

@@ -21,7 +21,7 @@ ClackClock is a native macOS app that renders an animated split-flap clock in th
 - a popover with a calendar, a timer and a stopwatch;
 - a desktop widget built to sit beside Apple's own widgets.
 
-Every character (digits, weekday, date, AM/PM) is a real rasterised flip card with a two-leaf flip animation, not styled text. There are no third-party dependencies and no network requests.
+Every character (digits, weekday, date, AM/PM) is a real rasterised flip card with a two-leaf flip animation, not styled text. The only third-party dependency is [Sparkle](https://sparkle-project.org), and the only network requests are its update checks.
 
 ---
 
@@ -53,7 +53,7 @@ Every character (digits, weekday, date, AM/PM) is a real rasterised flip card wi
   - It blurs a capture of your wallpaper instead of relying on `NSVisualEffectView` alone.
   - It follows macOS's *Dim widgets on desktop* setting, in step with the widgets beside it.
 - **Reminders that ring on time.** ClackClock shows its own notification-style banner the second a reminder is due, and loops your chosen alert sound until you act on it.
-- **World clocks.** Up to five other time zones, each as a menu bar item, a desktop widget, or both.
+- **World clocks.** Up to five other time zones, each in the popover, as a menu bar item, as a desktop widget, or any mix.
 - **Built for macOS.** Agent app (no Dock icon), Liquid Glass controls on macOS 26, full Reduce Motion, Reduce Transparency and VoiceOver support.
 
 ## Features
@@ -62,15 +62,15 @@ Every character (digits, weekday, date, AM/PM) is a real rasterised flip card wi
 
 - Live split-flap clock in the menu bar, always at full brightness.
 - By default it shows just today's day of the month (e.g. `14`) to save menu bar space; switch to the full time in Settings › Appearance.
-- Left-click opens the popover. Right-click opens Settings, More (About, Support & Feedback, Tips, FAQ, Website, Rate App, Share App, More Apps by Me) and Quit.
+- Left-click opens the popover, whose gear opens Settings. Right-click opens Settings, More (About, Support & Feedback, Tips, FAQ, Website, Rate App, Share App, More Apps by Me) and Quit.
 
 ### Popover
 
 | Tab | What it does |
 |---|---|
-| **Calendar** | Month grid with reminder badges. Click the heading to browse months, then years. Select a day to add a reminder; the "Due Today" banner lists today's reminders with an acknowledge checkmark. |
-| **Timer** | Countdown set with hour, minute and second wheels. Shows a flip-card readout while running and a "Time's up" state when done. It counts against an absolute end time, so it can't drift. |
-| **Stopwatch** | Count-up stopwatch with start, stop and reset. It keeps exact elapsed time while the popover is closed. |
+| **Calendar** | Month grid with reminder badges. Click the heading to browse months, then years. Select a day to see, add or delete its reminders, and **Today** to come back; the "Due Today" banner lists today's reminders with a circle to check them off. |
+| **Timer** | Countdown set with hour, minute and second wheels (scroll, type or arrow keys) or a preset. Shows a flip-card readout while running with the end time, and a "Time's up" state when done, as a banner if the timer isn't on screen. It counts against an absolute end time, so it can't drift. |
+| **Stopwatch** | Count-up stopwatch with start, stop, laps and reset. It keeps exact elapsed time while the popover is closed. |
 
 ### Desktop widget
 
@@ -89,7 +89,9 @@ Every character (digits, weekday, date, AM/PM) is a real rasterised flip card wi
 ### World clocks
 
 - Up to 5 additional time zones.
-- Each can have an optional name and can show in the menu bar (for example `TOKYO 07:22 PM`), as its own desktop widget, or both.
+- Each can have an optional name.
+- **Show in pop-up** (on for a new clock) lists it in the popover between the local time and the calendar, with the weekday when it's a different day there.
+- **Show in menu bar** gives it its own item (for example `TOKYO 07:22 PM`); **Show as widget** puts it on the desktop.
 - Each widget has its own size and 12/24-hour format.
 
 ### Reminders
@@ -116,7 +118,7 @@ Every character (digits, weekday, date, AM/PM) is a real rasterised flip card wi
 | Menu bar | The day of the month (default), or the full time |
 | AM/PM style | Text or a sun/moon icon |
 | Digit font | System plus 37 bundled decorative fonts; chosen from a grid of samples; the preview follows the hovered or arrowed-to font |
-| Widget style | Full Color, Monochrome |
+| Widget style | Full Colour, Monochrome |
 | Card colour | Default, Graphite, Red, Orange, Yellow, Green, Blue, Purple, Pink |
 | Frosted glass | Translucent smoked-glass cards that keep a hint of the chosen colour |
 | Reminder sound | Your system alert sound, or any built-in macOS alert sound; each plays as you move to it in the open list |
@@ -181,18 +183,24 @@ open ~/Applications/ClackClock.app
 
 ClackClock is an agent app: it has no Dock icon and no main window. Look for the clock in the menu bar.
 
-### 4. Make an installer DMG (optional)
+### 4. Release a version
 
-```bash
-script/make_dmg.sh        # → dist/ClackClock-<version>.dmg
-```
+Installed copies check `https://www.mishorastudio.com/appcast/clackclock` hourly and on wake, download a newer version in the background and relaunch into it once no timer, stopwatch, alarm or window is in use (or install it when ClackClock quits). The popover then shows the release notes until **Got It** is clicked. Debug builds never update themselves.
 
-The DMG opens to ClackClock beside an **Applications** shortcut; drag one onto the other to install. Signed with an Apple Development certificate it runs on your own Mac only — Gatekeeper on other Macs blocks it. To share it, sign with a Developer ID and notarize:
+1. Raise the version in Xcode. `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` must be the same (e.g. `1.3.1`), because Sparkle compares the build number with the feed's version.
+2. Archive, export with **Developer ID**, then package:
 
-```bash
-xcrun notarytool store-credentials clackclock-notary   # once
-DEVELOPER_ID="Developer ID Application: Your Name (TEAMID)" NOTARY_PROFILE=clackclock-notary script/make_dmg.sh
-```
+   ```bash
+   script/package.sh path/to/ClackClock.app   # → dist/ClackClock-<version>.dmg, .sha256 and .signature
+   ```
+
+   This builds the installer window, notarizes, and signs the update with ClackClock's own Sparkle key (Keychain account `clackclock`).
+3. In the website admin, upload the DMG and its `.signature` together, write the release notes one change per line (`Title: what changed`), then **add as update**.
+
+> [!IMPORTANT]
+> The product's update key on the website must be the `SUPublicEDKey` in `ClackClock/Info.plist`. Without it the website publishes the update unsigned, and every installed copy refuses it.
+
+Versions before 1.3.0 have no updater, so 1.3.0 has to be installed by hand.
 
 ## Usage
 
@@ -215,21 +223,25 @@ DEVELOPER_ID="Developer ID Application: Your Name (TEAMID)" NOTARY_PROFILE=clack
 |---|---|---|
 | Popover | ⌘1 / ⌘2 / ⌘3 | Calendar / Timer / Stopwatch |
 | Calendar | ⌘N | Add a reminder for the selected day |
+| Popover | ⌘, | Settings |
 | Calendar | ⌘← / ⌘→ | Previous / next month, year, or page of years |
+| Calendar | ← → ↑ ↓ | Move the selected day |
+| Calendar | ⌘T | Today |
 | Timer | Return | Start |
 | Timer and Stopwatch | Space | Pause / resume (start / stop) |
-| Timer and Stopwatch | ⌘R | Reset |
+| Timer and Stopwatch | ⌘R | Reset (the stopwatch once paused) |
+| Stopwatch | ⌘L | Record a lap |
 | Settings | ⌘1 – ⌘4 | General / Appearance / Desktop Clock / World Clocks |
 
 ### Settings
 
-Open Settings by right-clicking the menu bar clock, or from the widget's context menu. The window has sidebar navigation and a live clock preview.
+Open Settings with the gear in the popover, by right-clicking the menu bar clock, or from the widget's context menu. The window has sidebar navigation, and a live clock preview for Appearance and Desktop Clock.
 
 | Tab | Controls |
 |---|---|
 | General | Launch at login, reminder notification access, reminder sound |
-| Appearance | Theme, AM/PM style, digit font |
-| Desktop Clock | Show widget on/off, size, time format, Full Color / Monochrome, card colour, frosted glass, date row, float across screen, fill screen |
+| Appearance | Theme, menu bar time or date, time format, AM/PM style, digit font |
+| Desktop Clock | Show widget on/off, size, fill screen, float across screen, date row, Full Colour / Monochrome, card colour, frosted glass |
 | World Clocks | Up to 5 clocks: time zone, optional name, where to show it, widget size, 12/24-hour |
 
 ## Permissions and Privacy
@@ -240,9 +252,9 @@ Open Settings by right-clicking the menu bar clock, or from the widget's context
 | **Screen Recording** | Sampling the wallpaper behind the desktop widget to blur it | The widget falls back to the system's softer vibrancy |
 
 - **Notifications:** enable them in Settings › General, or accept the prompt when you add your first reminder. Set **Alert Style** to **Persistent** in System Settings › Notifications › ClackClock so native reminders stay on screen until dismissed. **Open Settings…** in ClackClock jumps there.
-- **Privacy:** ClackClock makes no network requests and collects no data.
+- **Privacy:** ClackClock collects no data. Its only network requests check mishorastudio.com for a new version and download it.
   - **Screen Recording captures the wallpaper only**, never app windows. The raw frame is blurred in memory and discarded straight away.
-  - **Nothing from the screen is ever written to disk or shared.** The App Sandbox grants no network access, so the app can't send anything off the Mac.
+  - **Nothing from the screen is ever written to disk or shared.** The App Sandbox grants the app itself no network access; Sparkle's separate downloader service fetches updates.
   - **Hard retention limit:** the blurred copy is replaced every 1–3 minutes while the widget is visible, and is dropped from memory 10 minutes after capture whatever else happens — widget covered or hidden, captures failing, or the Mac asleep (the countdown keeps running through sleep). A covered widget doesn't re-capture until it's visible again.
   - Preferences and reminders are stored locally in `UserDefaults`.
 
